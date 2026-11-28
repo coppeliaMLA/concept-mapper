@@ -113,7 +113,7 @@ renders on demand. The bundle is `dist/concept-mapper.min.js` (also importable a
 | `classic` | mermaid's lavender                                     |
 | `dark`    | for dark pages                                         |
 | `forest`  | greens                                                 |
-| `ocean`   | blues, rounded corners                                 |
+| `ocean`   | blues                                                  |
 | `sepia`   | warm paper, serif type                                 |
 | `mono`    | black on white, for print                              |
 

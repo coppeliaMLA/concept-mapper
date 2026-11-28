@@ -60,6 +60,9 @@ export function createCanvasMeasurer(): TextMeasurer | undefined {
     let w = cache.get(key);
     if (w === undefined) {
       ctx.font = css;
+      // An unparseable font string is silently ignored (leaving 10px sans-serif),
+      // so fall back to a generic family at the right size.
+      if (!ctx.font.includes(`${font.size}px`)) ctx.font = `${font.weight ?? "normal"} ${font.size}px sans-serif`;
       w = ctx.measureText(text).width;
       cache.set(key, w);
     }

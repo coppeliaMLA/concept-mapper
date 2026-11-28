@@ -84,14 +84,11 @@ describe("render", () => {
   });
 });
 
-describe("monotonePath", () => {
-  it("passes through every point without overshooting along the flow axis", async () => {
-    const { monotonePath } = await import("../src/render.js");
-    const d = monotonePath([{ x: 0, y: 0 }, { x: 50, y: 100 }, { x: 50, y: 200 }], "y");
-    expect(d.startsWith("M0,0")).toBe(true);
-    expect(d).toContain("50,100C");
-    expect(d.endsWith("50,200")).toBe(true);
-    // the tangent at the label point is vertical, so no hook below it
-    expect(d).toContain("50,133.33");
+describe("basisPath", () => {
+  it("draws mermaid's basis curve from the first point to the last", async () => {
+    const { basisPath } = await import("../src/render.js");
+    const d = basisPath([{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 60 }]);
+    expect(d.startsWith("M0,0L10,0C")).toBe(true);
+    expect(d.endsWith("L60,60")).toBe(true);
   });
 });

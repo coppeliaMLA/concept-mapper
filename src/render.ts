@@ -49,73 +49,30 @@ const esc = (s: string) =>
 const num = (n: number) => (Math.round(n * 100) / 100).toString();
 
 /**
- * Smooth path through every point (uniform Catmull-Rom as cubic Béziers).
- * Unlike mermaid's basis curve it passes through dagre's label positions,
- * so relation labels always sit on their line.
+ * d3's curveBasis, the curve mermaid uses for flowchart edges. It is a
+ * B-spline, so it is smooth but does not pass exactly through dagre's
+ * points: a relation label can sit slightly off its line.
  */
-export function smoothPath(points: Point[]): string {
+export function basisPath(points: Point[]): string {
   if (points.length === 0) return "";
-  const p = (q: Point) => `${num(q.x)},${num(q.y)}`;
-  if (points.length < 3) return `M${points.map(p).join("L")}`;
-  let d = `M${p(points[0])}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[Math.max(i - 1, 0)];
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const p3 = points[Math.min(i + 2, points.length - 1)];
-    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 };
-    const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 };
-    d += `C${p(c1)},${p(c2)},${p(p2)}`;
-  }
-  return d;
-}
-
-const sign = (x: number) => (x < 0 ? -1 : 1);
-
-/**
- * Monotone cubic through every point (d3's curveMonotoneX/Y, Steffen's
- * method), parameterised along the flow axis: `x` for left-to-right maps,
- * `y` for top-down. Passes exactly through dagre's label positions but
- * never overshoots between them, so lines run cleanly into and out of their
- * labels without hooks or S-bends. Falls back to `smoothPath` when the
- * points double back along the axis (e.g. edges in a cycle).
- */
-export function monotonePath(points: Point[], axis: "x" | "y"): string {
-  const t = (p: Point) => (axis === "x" ? p.x : p.y);
-  const v = (p: Point) => (axis === "x" ? p.y : p.x);
-  const n = points.length;
-  if (n < 3) return smoothPath(points);
-  const dir = sign(t(points[n - 1]) - t(points[0]));
-  for (let i = 1; i < n; i++) {
-    if ((t(points[i]) - t(points[i - 1])) * dir <= 0) return smoothPath(points);
-  }
-
-  // Interior tangents dv/dt.
-  const m = new Array<number>(n).fill(0);
-  for (let i = 1; i < n - 1; i++) {
-    const h0 = t(points[i]) - t(points[i - 1]);
-    const h1 = t(points[i + 1]) - t(points[i]);
-    const s0 = (v(points[i]) - v(points[i - 1])) / h0;
-    const s1 = (v(points[i + 1]) - v(points[i])) / h1;
-    const p = (s0 * h1 + s1 * h0) / (h0 + h1);
-    m[i] = (sign(s0) + sign(s1)) * Math.min(Math.abs(s0), Math.abs(s1), 0.5 * Math.abs(p)) || 0;
-  }
-  // End tangents, one-sided.
-  const end = (a: Point, b: Point, inner: number) => {
-    const h = t(b) - t(a);
-    return (3 * (v(b) - v(a))) / h / 2 - inner / 2;
+  if (points.length < 3) return `M${points.map((p) => `${num(p.x)},${num(p.y)}`).join("L")}`;
+  let d = "";
+  let x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+  const bezier = (x: number, y: number) => {
+    d += `C${num((2 * x0 + x1) / 3)},${num((2 * y0 + y1) / 3)},${num((x0 + 2 * x1) / 3)},${num(
+      (y0 + 2 * y1) / 3,
+    )},${num((x0 + 4 * x1 + x) / 6)},${num((y0 + 4 * y1 + y) / 6)}`;
   };
-  m[0] = end(points[0], points[1], m[1]);
-  m[n - 1] = end(points[n - 2], points[n - 1], m[n - 2]);
-
-  const xy = (tt: number, vv: number) => (axis === "x" ? `${num(tt)},${num(vv)}` : `${num(vv)},${num(tt)}`);
-  let d = `M${xy(t(points[0]), v(points[0]))}`;
-  for (let i = 0; i < n - 1; i++) {
-    const a = points[i];
-    const b = points[i + 1];
-    const dt = (t(b) - t(a)) / 3;
-    d += `C${xy(t(a) + dt, v(a) + dt * m[i])},${xy(t(b) - dt, v(b) - dt * m[i + 1])},${xy(t(b), v(b))}`;
-  }
+  points.forEach(({ x, y }, i) => {
+    if (i === 0) d += `M${num(x)},${num(y)}`;
+    else if (i === 2) {
+      d += `L${num((5 * x0 + x1) / 6)},${num((5 * y0 + y1) / 6)}`;
+      bezier(x, y);
+    } else if (i > 2) bezier(x, y);
+    x0 = x1; y0 = y1; x1 = x; y1 = y;
+  });
+  bezier(x1, y1);
+  d += `L${num(x1)},${num(y1)}`;
   return d;
 }
 
@@ -178,7 +135,7 @@ export function toSvg(laid: LaidOutMap, theme: Theme, opts: { id: string; respon
   for (const e of laid.edges) {
     const pts = e.arrow ? shortenEnd(e.points, inset) : e.points;
     const marker = e.arrow ? ` marker-end="url(#${esc(arrowId)})"` : "";
-    out.push(`<path data-from="${e.from}" data-to="${e.to}" d="${monotonePath(pts, laid.direction === "TD" ? "y" : "x")}"${marker}/>`);
+    out.push(`<path data-from="${e.from}" data-to="${e.to}" d="${basisPath(pts)}"${marker}/>`);
   }
   out.push(`</g>`);
 

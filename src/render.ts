@@ -70,6 +70,55 @@ export function smoothPath(points: Point[]): string {
   return d;
 }
 
+const sign = (x: number) => (x < 0 ? -1 : 1);
+
+/**
+ * Monotone cubic through every point (d3's curveMonotoneX/Y, Steffen's
+ * method), parameterised along the flow axis: `x` for left-to-right maps,
+ * `y` for top-down. Passes exactly through dagre's label positions but
+ * never overshoots between them, so lines run cleanly into and out of their
+ * labels without hooks or S-bends. Falls back to `smoothPath` when the
+ * points double back along the axis (e.g. edges in a cycle).
+ */
+export function monotonePath(points: Point[], axis: "x" | "y"): string {
+  const t = (p: Point) => (axis === "x" ? p.x : p.y);
+  const v = (p: Point) => (axis === "x" ? p.y : p.x);
+  const n = points.length;
+  if (n < 3) return smoothPath(points);
+  const dir = sign(t(points[n - 1]) - t(points[0]));
+  for (let i = 1; i < n; i++) {
+    if ((t(points[i]) - t(points[i - 1])) * dir <= 0) return smoothPath(points);
+  }
+
+  // Interior tangents dv/dt.
+  const m = new Array<number>(n).fill(0);
+  for (let i = 1; i < n - 1; i++) {
+    const h0 = t(points[i]) - t(points[i - 1]);
+    const h1 = t(points[i + 1]) - t(points[i]);
+    const s0 = (v(points[i]) - v(points[i - 1])) / h0;
+    const s1 = (v(points[i + 1]) - v(points[i])) / h1;
+    const p = (s0 * h1 + s1 * h0) / (h0 + h1);
+    m[i] = (sign(s0) + sign(s1)) * Math.min(Math.abs(s0), Math.abs(s1), 0.5 * Math.abs(p)) || 0;
+  }
+  // End tangents, one-sided.
+  const end = (a: Point, b: Point, inner: number) => {
+    const h = t(b) - t(a);
+    return (3 * (v(b) - v(a))) / h / 2 - inner / 2;
+  };
+  m[0] = end(points[0], points[1], m[1]);
+  m[n - 1] = end(points[n - 2], points[n - 1], m[n - 2]);
+
+  const xy = (tt: number, vv: number) => (axis === "x" ? `${num(tt)},${num(vv)}` : `${num(vv)},${num(tt)}`);
+  let d = `M${xy(t(points[0]), v(points[0]))}`;
+  for (let i = 0; i < n - 1; i++) {
+    const a = points[i];
+    const b = points[i + 1];
+    const dt = (t(b) - t(a)) / 3;
+    d += `C${xy(t(a) + dt, v(a) + dt * m[i])},${xy(t(b) - dt, v(b) - dt * m[i + 1])},${xy(t(b), v(b))}`;
+  }
+  return d;
+}
+
 /** Pull the last point back so the line ends under the arrowhead, not past its tip. */
 function shortenEnd(points: Point[], by: number): Point[] {
   const out = points.slice();
@@ -129,7 +178,7 @@ export function toSvg(laid: LaidOutMap, theme: Theme, opts: { id: string; respon
   for (const e of laid.edges) {
     const pts = e.arrow ? shortenEnd(e.points, inset) : e.points;
     const marker = e.arrow ? ` marker-end="url(#${esc(arrowId)})"` : "";
-    out.push(`<path data-from="${e.from}" data-to="${e.to}" d="${smoothPath(pts)}"${marker}/>`);
+    out.push(`<path data-from="${e.from}" data-to="${e.to}" d="${monotonePath(pts, laid.direction === "TD" ? "y" : "x")}"${marker}/>`);
   }
   out.push(`</g>`);
 

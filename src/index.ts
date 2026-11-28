@@ -1,6 +1,6 @@
 export { parse, ConceptMapSyntaxError } from "./parser.js";
 export type { ConceptMap, Concept, Relation, Branch, Direction, SyntaxIssue } from "./parser.js";
-export { render, toSvg, smoothPath } from "./render.js";
+export { render, toSvg, smoothPath, monotonePath } from "./render.js";
 export type { RenderOptions } from "./render.js";
 export { layoutMap } from "./layout.js";
 export type { LaidOutMap, LaidOutNode, LaidOutEdge, Point } from "./layout.js";

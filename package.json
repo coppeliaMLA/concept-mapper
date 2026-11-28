@@ -1,0 +1,50 @@
+{
+  "name": "concept-mapper",
+  "version": "0.1.0",
+  "description": "Concept maps from plain sentences: `Tensorflow =implements= deep neural nets`. A small mermaid-style library, CLI and browser bundle that renders SVG.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./browser": "./dist/concept-mapper.min.js"
+  },
+  "bin": {
+    "concept-mapper": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/build-browser.mjs",
+    "prepare": "npm run build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "examples": "npm run build && node scripts/render-examples.mjs"
+  },
+  "keywords": [
+    "concept-map",
+    "diagram",
+    "svg",
+    "mermaid",
+    "graph"
+  ],
+  "dependencies": {
+    "@dagrejs/dagre": "^1.1.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

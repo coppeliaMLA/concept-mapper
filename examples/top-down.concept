@@ -1,0 +1,5 @@
+direction TD
+Concept map =is made of= concepts
+Concept map =is made of= relations
+relations =connect= concepts
+A relation =reads as a sentence from= the source concept =to= the target concept

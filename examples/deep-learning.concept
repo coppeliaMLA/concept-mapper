@@ -1,0 +1,22 @@
+%% Untangling deep learning in Python (Glasseye, issue 10)
+Keras 3 =is a high level API for= Tensorflow
+Tensorflow =was developed by= Google
+Pytorch =was developed by= Meta
+Keras 3 =is a high level API for= Pytorch
+Keras 3 =is a high level API for= JAX
+JAX =was developed by= Google
+Keras 3 =implements= Deep neural nets
+Tensorflow =implements= Deep neural nets
+Pytorch =implements= Deep neural nets
+JAX =implements= Linear algebra
+JAX =implements= Gradient based optimisation
+Theano =implements= Linear algebra
+Scikit-learn =implements= Machine learning
+Deep neural nets =are a type of= Machine learning
+Hugging Face's transformers =is built on= Pytorch
+PyMC =uses= Pytensor
+Pytensor =is a fork of= Theano
+Pytensor =uses= JAX
+Tensorflow probability =uses= Tensorflow
+Tensorflow probability =implements= Bayesian models
+PyMC =implements= Bayesian models

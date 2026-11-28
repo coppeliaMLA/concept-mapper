@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>concept-mapper in the browser</title>
+    <style>body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; }</style>
+  </head>
+  <body>
+    <h1>concept-mapper</h1>
+
+    <pre class="conceptmap">
+Tensorflow =implements= deep neural nets
+Tensorflow =was developed by= Google
+    </pre>
+
+    <pre class="conceptmap">
+X =processes= Y =for= Z
+    </pre>
+
+    <!-- Build first: npm run build -->
+    <script src="../dist/concept-mapper.min.js"></script>
+    <script>
+      conceptMapper.initialize({ theme: "default" });
+    </script>
+  </body>
+</html>

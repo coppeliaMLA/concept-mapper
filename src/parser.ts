@@ -16,7 +16,7 @@
  *
  * The only other instruction is the direction, given on its own line:
  * `direction LR` / `direction TD` (or just `LR` / `TD` as the first line).
- * Lines starting with `%%` are comments. A line with no `=` declares a
+ * `%%` starts a comment, on its own line or after a sentence. A line with no `=` declares a
  * concept on its own.
  */
 
@@ -111,8 +111,8 @@ export function parse(source: string): ConceptMap {
 
   source.split(/\r?\n/).forEach((raw, index) => {
     const lineNo = index + 1;
-    const line = raw.trim();
-    if (line === "" || line.startsWith("%%")) return;
+    const line = raw.replace(/%%.*$/, "").trim();
+    if (line === "") return;
 
     const directive = DIRECTIVE.exec(line);
     if (directive) {

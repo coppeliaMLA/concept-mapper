@@ -37,7 +37,7 @@ flowcharts, so diagrams look familiar.
 | `A`                                | a concept on its own                                        |
 | `direction TD` / `direction LR`    | top down / left to right (default LR)                       |
 | `TD` / `LR` as the first line      | the same, shorter                                           |
-| `%% anything`                      | a comment                                                   |
+| `%% anything`                      | a comment, on its own line or after a sentence              |
 
 - Concepts are identified by their text, so writing the same name twice refers to the same
   concept (whitespace is collapsed; case matters).

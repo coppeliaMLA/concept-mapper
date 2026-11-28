@@ -54,6 +54,12 @@ describe("parse", () => {
     expect(m.relations[0].branches[0].label).toBe("is a");
   });
 
+  it("strips trailing comments", () => {
+    const m = parse("direction TD   %% top down\nA =r= B %% note");
+    expect(m.direction).toBe("TD");
+    expect(m.concepts.map((c) => c.label)).toEqual(["A", "B"]);
+  });
+
   it("supports unlabelled arrows and standalone concepts", () => {
     const m = parse("A == B\nLonely");
     expect(m.relations[0].branches[0].label).toBe("");

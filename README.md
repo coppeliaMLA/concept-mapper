@@ -77,7 +77,7 @@ import { render, parse, themes } from "concept-mapper";
 
 const svg = render("X =processes= Y =for= Z", {
   theme: "ocean",                       // or a full/partial Theme object
-  themeVariables: { nodeRadius: 0 },    // overrides on top of the theme
+  themeVariables: { nodeRadius: 6 },    // overrides, e.g. rounded corners
   direction: "TD",                      // used when the source has no direction line
   id: "map-1",                          // id prefix, when several maps share a page
 });

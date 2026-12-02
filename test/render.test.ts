@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, layoutMap, parse, resolveTheme, themeNames, approximateMeasurer } from "../src/index.js";
+import { spacingScale } from "../src/layout.js";
 
 describe("layout", () => {
   it("lays out left to right by default and top down on request", () => {
@@ -10,6 +11,22 @@ describe("layout", () => {
 
     const td = layoutMap(parse("TD\nA =r= B"), resolveTheme(), approximateMeasurer);
     expect(td.nodes[1].y).toBeGreaterThan(td.nodes[0].y);
+  });
+
+  it("spaces nodes more generously in crowded maps", () => {
+    expect(spacingScale(5)).toBe(1);
+    expect(spacingScale(10)).toBe(1);
+    expect(spacingScale(20)).toBeCloseTo(1.3);
+    expect(spacingScale(200)).toBe(1.8);
+
+    // The same A → B pair, with and without 30 unrelated concepts around it.
+    const gap = (src: string) => {
+      const laid = layoutMap(parse(src), resolveTheme(), approximateMeasurer);
+      const [a, b] = laid.nodes;
+      return b.x - b.width / 2 - (a.x + a.width / 2);
+    };
+    const extras = Array.from({ length: 30 }, (_, i) => `N${i}`).join("\n");
+    expect(gap(`A =r= B\n${extras}`)).toBeGreaterThan(gap("A =r= B"));
   });
 
   it("uses the fallback direction only when the source has none", () => {
@@ -28,6 +45,26 @@ describe("layout", () => {
     const branches = laid.edges.filter((e) => e.from === fork.id);
     expect(branches.map((e) => e.label).sort()).toEqual(["for", "processes"]);
     expect(branches.every((e) => e.arrow && e.points[0].x === fork.x)).toBe(true);
+  });
+
+  it("orders a fork's branches as the sentence does: left to right in TD, top down in LR", () => {
+    // Without the constraint dagre puts "a" after "b" here to avoid a crossing.
+    const sources = [
+      "Z =q= Q\nX =a= P =b= Q",
+      "P =k= Q\nQ =m= R\nX =a= R =b= P =c= Q",
+      "X =for= Z =processes= Y",
+    ];
+    for (const dir of ["LR", "TD"] as const) {
+      for (const src of sources) {
+        const laid = layoutMap(parse(`${dir}\n${src}`), resolveTheme(), approximateMeasurer);
+        const fork = laid.nodes.find((n) => n.kind === "fork")!;
+        const branches = laid.edges.filter((e) => e.from === fork.id);
+        const labels = src.split("\n").at(-1)!.match(/=([^=]*)=/g)!.map((l) => l.slice(1, -1));
+        expect(branches.map((e) => e.label)).toEqual(labels);
+        const across = branches.map((e) => (dir === "TD" ? e.labelX : e.labelY));
+        expect(across).toEqual([...across].sort((a, b) => a - b));
+      }
+    }
   });
 
   it("wraps long concept labels", () => {
@@ -90,5 +127,21 @@ describe("basisPath", () => {
     const d = basisPath([{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 60 }]);
     expect(d.startsWith("M0,0L10,0C")).toBe(true);
     expect(d.endsWith("L60,60")).toBe(true);
+  });
+
+  it("finds the point on the drawn curve nearest a label position", async () => {
+    const { nearestOnBasis } = await import("../src/render.js");
+    // A sharp detour: the curve cuts the corner at (100, 100), well short of it.
+    const route = [{ x: 0, y: 0 }, { x: 100, y: 100 }, { x: 200, y: 0 }];
+    const at = nearestOnBasis(route, { x: 100, y: 100 });
+    expect(at.x).toBeCloseTo(100, 1);
+    expect(at.y).toBeCloseTo(100 * (2 / 3), 0); // the basis curve's apex
+  });
+
+  it("tags relation paths and labels with their relation index", () => {
+    const svg = render("A =r= B\nX =processes= Y =for= Z", { measureText: approximateMeasurer });
+    expect(svg.match(/<path [^>]*data-relation="0"/g)).toHaveLength(1);
+    expect(svg.match(/<path [^>]*data-relation="1"/g)).toHaveLength(3); // stem and two branches
+    expect(svg.match(/class="relation-label" data-relation="1"/g)).toHaveLength(2);
   });
 });

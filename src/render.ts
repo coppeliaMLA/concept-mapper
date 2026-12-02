@@ -48,32 +48,92 @@ const esc = (s: string) =>
 
 const num = (n: number) => (Math.round(n * 100) / 100).toString();
 
+type Segment = { from: Point; c1: Point; c2: Point; to: Point; straight?: boolean };
+
 /**
- * d3's curveBasis, the curve mermaid uses for flowchart edges. It is a
- * B-spline, so it is smooth but does not pass exactly through dagre's
- * points: a relation label can sit slightly off its line.
+ * d3's curveBasis, the curve mermaid uses for flowchart edges, as cubic Béziers (a straight
+ * piece is a cubic with its controls on the line). It is a B-spline, so it is smooth but does
+ * not pass exactly through dagre's points; `toSvg` moves each relation label onto it.
  */
+function basisSegments(points: Point[]): Segment[] {
+  const line = (a: Point, b: Point): Segment => ({
+    from: a,
+    c1: { x: (2 * a.x + b.x) / 3, y: (2 * a.y + b.y) / 3 },
+    c2: { x: (a.x + 2 * b.x) / 3, y: (a.y + 2 * b.y) / 3 },
+    to: b,
+    straight: true,
+  });
+  if (points.length < 2) return [];
+  if (points.length === 2) return [line(points[0], points[1])];
+  const segs: Segment[] = [];
+  let p0 = points[0];
+  let p1 = points[1];
+  let at: Point = { x: (5 * p0.x + p1.x) / 6, y: (5 * p0.y + p1.y) / 6 };
+  segs.push(line(p0, at));
+  const bezier = (p: Point) => {
+    const to = { x: (p0.x + 4 * p1.x + p.x) / 6, y: (p0.y + 4 * p1.y + p.y) / 6 };
+    segs.push({
+      from: at,
+      c1: { x: (2 * p0.x + p1.x) / 3, y: (2 * p0.y + p1.y) / 3 },
+      c2: { x: (p0.x + 2 * p1.x) / 3, y: (p0.y + 2 * p1.y) / 3 },
+      to,
+    });
+    at = to;
+  };
+  for (let i = 2; i < points.length; i++) {
+    bezier(points[i]);
+    p0 = p1;
+    p1 = points[i];
+  }
+  bezier(p1);
+  segs.push(line(at, p1));
+  return segs;
+}
+
+/** The SVG path for an edge's route, drawn as d3's curveBasis. */
 export function basisPath(points: Point[]): string {
   if (points.length === 0) return "";
-  if (points.length < 3) return `M${points.map((p) => `${num(p.x)},${num(p.y)}`).join("L")}`;
-  let d = "";
-  let x0 = 0, y0 = 0, x1 = 0, y1 = 0;
-  const bezier = (x: number, y: number) => {
-    d += `C${num((2 * x0 + x1) / 3)},${num((2 * y0 + y1) / 3)},${num((x0 + 2 * x1) / 3)},${num(
-      (y0 + 2 * y1) / 3,
-    )},${num((x0 + 4 * x1 + x) / 6)},${num((y0 + 4 * y1 + y) / 6)}`;
+  const p = (q: Point) => `${num(q.x)},${num(q.y)}`;
+  if (points.length < 3) return `M${points.map(p).join("L")}`;
+  const segs = basisSegments(points);
+  return `M${p(segs[0].from)}${segs
+    .map((s) => (s.straight ? `L${p(s.to)}` : `C${p(s.c1)},${p(s.c2)},${p(s.to)}`))
+    .join("")}`;
+}
+
+function bezierAt(s: Segment, t: number): Point {
+  const u = 1 - t;
+  const a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+  return {
+    x: a * s.from.x + b * s.c1.x + c * s.c2.x + d * s.to.x,
+    y: a * s.from.y + b * s.c1.y + c * s.c2.y + d * s.to.y,
   };
-  points.forEach(({ x, y }, i) => {
-    if (i === 0) d += `M${num(x)},${num(y)}`;
-    else if (i === 2) {
-      d += `L${num((5 * x0 + x1) / 6)},${num((5 * y0 + y1) / 6)}`;
-      bezier(x, y);
-    } else if (i > 2) bezier(x, y);
-    x0 = x1; y0 = y1; x1 = x; y1 = y;
+}
+
+/** The point on the drawn curve through `points` nearest to `target`. */
+export function nearestOnBasis(points: Point[], target: Point): Point {
+  const segs = basisSegments(points);
+  if (segs.length === 0) return target;
+  const dist = (q: Point) => (q.x - target.x) ** 2 + (q.y - target.y) ** 2;
+  // Coarse sampling, then a few rounds of narrowing around the best sample.
+  const STEPS = 32;
+  let best = { seg: 0, t: 0, d: Infinity };
+  segs.forEach((s, seg) => {
+    for (let i = 0; i <= STEPS; i++) {
+      const d = dist(bezierAt(s, i / STEPS));
+      if (d < best.d) best = { seg, t: i / STEPS, d };
+    }
   });
-  bezier(x1, y1);
-  d += `L${num(x1)},${num(y1)}`;
-  return d;
+  let step = 1 / STEPS;
+  for (let round = 0; round < 12; round++) {
+    step /= 2;
+    for (const t of [best.t - step, best.t + step]) {
+      if (t < 0 || t > 1) continue;
+      const d = dist(bezierAt(segs[best.seg], t));
+      if (d < best.d) best = { ...best, t, d };
+    }
+  }
+  return bezierAt(segs[best.seg], best.t);
 }
 
 /** Pull the last point back so the line ends under the arrowhead, not past its tip. */
@@ -131,30 +191,35 @@ export function toSvg(laid: LaidOutMap, theme: Theme, opts: { id: string; respon
     out.push(`<rect width="${width}" height="${height}" fill="${esc(theme.background)}"/>`);
   }
 
+  const routes = laid.edges.map((e) => (e.arrow ? shortenEnd(e.points, inset) : e.points));
+
   out.push(`<g class="relations" fill="none" stroke="${esc(theme.edgeStroke)}" stroke-width="${theme.edgeStrokeWidth}">`);
-  for (const e of laid.edges) {
-    const pts = e.arrow ? shortenEnd(e.points, inset) : e.points;
+  laid.edges.forEach((e, i) => {
+    const pts = routes[i];
     const marker = e.arrow ? ` marker-end="url(#${esc(arrowId)})"` : "";
-    out.push(`<path data-from="${e.from}" data-to="${e.to}" d="${basisPath(pts)}"${marker}/>`);
-  }
+    out.push(`<path data-from="${e.from}" data-to="${e.to}" data-relation="${e.relation}" d="${basisPath(pts)}"${marker}/>`);
+  });
   out.push(`</g>`);
 
   out.push(`<g class="relation-labels">`);
-  for (const e of laid.edges) {
-    if (!e.lines.length) continue;
+  laid.edges.forEach((e, i) => {
+    if (!e.lines.length) return;
+    // dagre's label point is on the route, but the basis curve only passes near it: centre the
+    // label on the nearest point of the line as drawn.
+    const at = nearestOnBasis(routes[i], { x: e.labelX, y: e.labelY });
     out.push(
-      `<g><rect x="${num(e.labelX - e.labelWidth / 2)}" y="${num(e.labelY - e.labelHeight / 2)}" width="${num(
+      `<g class="relation-label" data-relation="${e.relation}"><rect x="${num(at.x - e.labelWidth / 2)}" y="${num(at.y - e.labelHeight / 2)}" width="${num(
         e.labelWidth,
       )}" height="${num(e.labelHeight)}" fill="${esc(theme.edgeLabelBackground)}" rx="2"/>${textBlock(
         e.lines,
-        e.labelX,
-        e.labelY,
+        at.x,
+        at.y,
         theme.edgeFontSize,
         theme.edgeText,
         theme,
       )}</g>`,
     );
-  }
+  });
   out.push(`</g>`);
 
   out.push(`<g class="concepts">`);

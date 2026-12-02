@@ -41,12 +41,19 @@ flowcharts, so diagrams look familiar.
 
 - Concepts are identified by their text, so writing the same name twice refers to the same
   concept (whitespace is collapsed; case matters).
+- A leading article is dropped from each concept name, so `a sample space =is a= set` draws a
+  node labelled "sample space", and "the set" and "set" are the same concept. A concept that is
+  only "A" is kept as it is.
+- A name used both singular and plural is one concept: `Docker =manages= containers` and
+  `a container =bundles= software` share a node labelled "container(s)" ("box" and "boxes" make
+  "box(es)"). A plural whose singular never appears keeps its name.
 - A line with more than two relations, `A =r= B =s= C =t= D`, forks to every concept after the
   first.
 - `graph LR` / `flowchart TD` are accepted as directions too, so mermaid habits don't break.
 - Syntax errors report every bad line with its line number.
 
-The three-way relation is drawn as a forking line: one stem from X splits into labelled branches.
+The three-way relation is drawn as a forking line: one stem from X splits into labelled branches,
+in the order the sentence gives them (top to bottom in LR, left to right in TD).
 To draw the article's small circle at the junction instead, set `forkStyle: "circle"` in the theme.
 
 ## CLI
@@ -86,6 +93,11 @@ const svg = render("X =processes= Y =for= Z", {
 `render` returns an SVG string. It works in Node and in browsers. In browsers text is measured
 with a canvas; in Node it uses Helvetica metrics (pass `measureText` to supply your own).
 
+Each parsed concept lists the `names` it was written as (articles dropped), and each relation
+has its `sentence` with the `=` signs removed ("A file is a abstract object"). In the SVG, concept
+groups carry `data-id` and relation paths and labels carry `data-relation` (the relation's index),
+so a host can attach behaviour, as the Obsidian plugin does to open notes.
+
 Lower-level pieces are exported too: `parse` (source → `ConceptMap`), `layoutMap` (→ positioned
 nodes and edge points), `toSvg`, `resolveTheme`, `themes`.
 
@@ -121,6 +133,9 @@ A theme is a plain object (see `Theme` in `src/themes.ts`): colours, fonts, padd
 arrow size and fork style. Any value can be overridden with `themeVariables` or `--theme-file`.
 Values go straight into SVG attributes, so `var(--my-colour)` works when the SVG is inlined in a
 page. The Obsidian plugin uses this to follow the vault's theme.
+
+`nodeSpacing` and `rankSpacing` are the gaps for a small map. Maps with more than 10 concepts get
+more room: the gaps grow by 3% for each extra concept, up to 1.8× at 37 concepts or more.
 
 ## Development
 

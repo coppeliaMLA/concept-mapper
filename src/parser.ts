@@ -18,6 +18,10 @@
  * `direction LR` / `direction TD` (or just `LR` / `TD` as the first line).
  * `%%` starts a comment, on its own line or after a sentence. A line with no `=` declares a
  * concept on its own.
+ *
+ * A concept name drops a leading article ("a", "an", "the"), so
+ * `a sample space =is a= set` makes a node labelled "sample space". A name used both
+ * singular and plural ("container", "containers") is one node, labelled "container(s)".
  */
 
 export type Direction = "LR" | "TD";
@@ -25,8 +29,10 @@ export type Direction = "LR" | "TD";
 export interface Concept {
   /** Stable id, `c0`, `c1`, … in order of first appearance. */
   id: string;
-  /** The text as written (whitespace collapsed). */
+  /** The text drawn in the node: the name without a leading article, "(s)" when merged. */
   label: string;
+  /** Every name written for this concept, without a leading article ("container", "containers"). */
+  names: string[];
 }
 
 export interface Branch {
@@ -42,6 +48,8 @@ export interface Relation {
   branches: Branch[];
   /** 1-based source line. */
   line: number;
+  /** The line as a plain sentence, the `=` signs removed: "A file is a abstract object". */
+  sentence: string;
 }
 
 export interface ConceptMap {
@@ -90,6 +98,34 @@ const RELATION = /=([^=]*)=/;
 
 const clean = (s: string) => s.trim().replace(/\s+/g, " ");
 
+/** A leading "a", "an" or "the" followed by more words. A concept that is only "A" is kept. */
+const LEADING_ARTICLE = /^(?:a|an|the)\s+(?=\S)/i;
+
+/** Concept names drop a leading article, so "a sample space" and "sample space" are one node. */
+const conceptName = (s: string) => clean(s).replace(LEADING_ARTICLE, "");
+
+/** Plural endings, tried in order: "container" + "s", "box" + "es". */
+const PLURAL_SUFFIXES = ["s", "es"];
+
+/**
+ * The label each concept name is drawn with. When a name appears both singular and plural
+ * ("container" and "containers"), both map to one node labelled "container(s)".
+ */
+function mergePlurals(names: Iterable<string>): Map<string, string> {
+  const all = new Set(names);
+  const label = new Map<string, string>();
+  for (const name of all) {
+    if (label.has(name)) continue;
+    const suffix = PLURAL_SUFFIXES.find((sfx) => all.has(name + sfx) && !label.has(name + sfx));
+    if (suffix === undefined) continue;
+    const merged = `${name}(${suffix})`;
+    label.set(name, merged);
+    label.set(name + suffix, merged);
+  }
+  for (const name of all) if (!label.has(name)) label.set(name, name);
+  return label;
+}
+
 export function parse(source: string): ConceptMap {
   const concepts: Concept[] = [];
   const byLabel = new Map<string, Concept>();
@@ -99,14 +135,17 @@ export function parse(source: string): ConceptMap {
   let direction: Direction | undefined;
   let sawContent = false;
 
-  const concept = (label: string): string => {
+  /** Every well-formed sentence, kept until all names are known so plurals can be merged. */
+  const sentences: { names: string[]; labels: string[]; line: number; sentence: string }[] = [];
+
+  const concept = (label: string): Concept => {
     let c = byLabel.get(label);
     if (!c) {
-      c = { id: `c${concepts.length}`, label };
+      c = { id: `c${concepts.length}`, label, names: [] };
       concepts.push(c);
       byLabel.set(label, c);
     }
-    return c.id;
+    return c;
   };
 
   source.split(/\r?\n/).forEach((raw, index) => {
@@ -142,7 +181,7 @@ export function parse(source: string): ConceptMap {
     sawContent = true;
 
     const parts = line.split(RELATION);
-    const names = parts.filter((_, i) => i % 2 === 0).map(clean);
+    const names = parts.filter((_, i) => i % 2 === 0).map(conceptName);
     const labels = parts.filter((_, i) => i % 2 === 1).map(clean);
 
     const fail = (message: string) => issues.push({ line: lineNo, message, source: raw });
@@ -162,19 +201,33 @@ export function parse(source: string): ConceptMap {
       return fail("Two relations in a row; each relation needs a concept after it.");
     }
 
-    const from = concept(names[0]);
-    if (names.length === 1) return; // standalone concept
-
-    const branches: Branch[] = labels.map((label, i) => ({ label, to: concept(names[i + 1]) }));
-
-    if (branches.length === 1) {
-      const key = `${from}\u0000${branches[0].label}\u0000${branches[0].to}`;
-      if (seenEdges.has(key)) return;
-      seenEdges.add(key);
-    }
-    relations.push({ from, branches, line: lineNo });
+    const sentence = parts.map(clean).filter((p) => p !== "").join(" ");
+    sentences.push({ names, labels, line: lineNo, sentence });
   });
 
   if (issues.length > 0) throw new ConceptMapSyntaxError(issues);
+
+  const nodeLabel = mergePlurals(sentences.flatMap((s) => s.names));
+  const conceptFor = (name: string): string => {
+    const c = concept(nodeLabel.get(name)!);
+    if (!c.names.includes(name)) c.names.push(name);
+    return c.id;
+  };
+  for (const { names, labels, line, sentence } of sentences) {
+    const from = conceptFor(names[0]);
+    if (names.length === 1) continue; // standalone concept
+
+    const branches: Branch[] = labels.map((label, i) => ({
+      label,
+      to: conceptFor(names[i + 1]),
+    }));
+
+    if (branches.length === 1) {
+      const key = `${from}\u0000${branches[0].label}\u0000${branches[0].to}`;
+      if (seenEdges.has(key)) continue;
+      seenEdges.add(key);
+    }
+    relations.push({ from, branches, line, sentence });
+  }
   return { direction, concepts, relations };
 }

@@ -38,6 +38,8 @@ export interface LaidOutEdge {
   labelWidth: number;
   labelHeight: number;
   arrow: boolean;
+  /** Index into the map's relations of the relation this edge draws. */
+  relation: number;
 }
 
 export interface LaidOutMap {
@@ -52,6 +54,22 @@ const LINE_HEIGHT = 1.25;
 const EDGE_LABEL_PAD_X = 4;
 const EDGE_LABEL_PAD_Y = 2;
 
+/** Maps up to this many concepts use the theme's spacing as it is. */
+const SPACING_FREE_CONCEPTS = 10;
+/** Extra spacing for each concept beyond that, as a fraction of the theme's spacing. */
+const SPACING_GROWTH = 0.03;
+/** The most the spacing grows, as a multiple of the theme's spacing. */
+const SPACING_MAX_SCALE = 1.8;
+
+/**
+ * How much to stretch the gaps between nodes and ranks. Crowded maps get more room, so their
+ * many edges and labels stay readable; small maps keep the theme's spacing.
+ */
+export function spacingScale(conceptCount: number): number {
+  const extra = Math.max(0, conceptCount - SPACING_FREE_CONCEPTS) * SPACING_GROWTH;
+  return Math.min(SPACING_MAX_SCALE, 1 + extra);
+}
+
 export function layoutMap(
   map: ConceptMap,
   theme: Theme,
@@ -62,12 +80,13 @@ export function layoutMap(
   const nodeFont: Font = { family: theme.fontFamily, size: theme.fontSize, weight: theme.fontWeight };
   const edgeFont: Font = { family: theme.fontFamily, size: theme.edgeFontSize, weight: theme.fontWeight };
 
+  const spread = spacingScale(map.concepts.length);
   const g = new dagre.graphlib.Graph({ multigraph: true });
   g.setGraph({
     rankdir: direction === "TD" ? "TB" : "LR",
-    nodesep: theme.nodeSpacing,
-    ranksep: theme.rankSpacing,
-    edgesep: 12,
+    nodesep: theme.nodeSpacing * spread,
+    ranksep: theme.rankSpacing * spread,
+    edgesep: 12 * spread,
     marginx: theme.margin,
     marginy: theme.margin,
   });
@@ -89,9 +108,10 @@ export function layoutMap(
   }
 
   const edgeLines = new Map<string, string[]>();
-  const edgeMeta = new Map<string, { from: string; to: string; label: string; arrow: boolean }>();
+  const edgeMeta = new Map<string, { from: string; to: string; label: string; arrow: boolean; relation: number }>();
   let edgeCount = 0;
 
+  let relation = 0;
   const addEdge = (from: string, to: string, label: string, arrow: boolean) => {
     const id = `e${edgeCount++}`;
     const lines = label ? wrapText(label, theme.edgeMaxTextWidth, edgeFont, measure) : [];
@@ -102,12 +122,15 @@ export function layoutMap(
       ? Math.ceil(lines.length * theme.edgeFontSize * LINE_HEIGHT + 2 * EDGE_LABEL_PAD_Y)
       : 0;
     edgeLines.set(id, lines);
-    edgeMeta.set(id, { from, to, label, arrow });
+    edgeMeta.set(id, { from, to, label, arrow, relation });
     g.setEdge(from, to, { width, height, labelpos: "c", minlen: 1 }, id);
   };
 
   const forkIds = new Set<string>();
+  /** Each fork's branch edge ids, in the order the sentence gives them. */
+  const forkBranches = new Map<string, string[]>();
   map.relations.forEach((rel, i) => {
+    relation = i;
     if (rel.branches.length === 1) {
       const b = rel.branches[0];
       addEdge(rel.from, b.to, b.label, true);
@@ -118,10 +141,23 @@ export function layoutMap(
     const size = theme.forkStyle === "circle" ? theme.forkRadius * 2 : 2;
     g.setNode(fork, { width: size, height: size });
     addEdge(rel.from, fork, "", theme.forkStyle === "circle");
-    for (const b of rel.branches) addEdge(fork, b.to, b.label, true);
+    forkBranches.set(
+      fork,
+      rel.branches.map((b) => {
+        addEdge(fork, b.to, b.label, true);
+        return `e${edgeCount - 1}`;
+      }),
+    );
   });
 
-  dagre.layout(g);
+  dagre.layout(g, {
+    customOrder: (lg, order) => {
+      // dagre's own crossing minimisation first, then make every fork's branches leave in
+      // sentence order: left to right in TD, top to bottom in LR.
+      (order as (g: dagre.graphlib.Graph) => void)(lg);
+      forkBranches.forEach((edgeIds, fork) => orderBranches(lg, fork, edgeIds));
+    },
+  });
 
   const nodes: LaidOutNode[] = g.nodes().map((id) => {
     const n = g.node(id);
@@ -159,6 +195,7 @@ export function layoutMap(
       labelWidth: data.width ?? 0,
       labelHeight: data.height ?? 0,
       arrow: meta.arrow,
+      relation: meta.relation,
     };
   });
 
@@ -170,6 +207,42 @@ export function layoutMap(
     nodes,
     edges,
   };
+}
+
+/**
+ * In dagre's internal layered graph, put a fork's branches in the given order on every rank
+ * they pass through. Each branch is a chain of dummy nodes (one per rank, one of them carrying
+ * the label) ending at its target. Within each rank the branches swap among the positions they
+ * already hold, so nothing else on the rank moves. Lower `order` is left in TD, top in LR.
+ */
+function orderBranches(lg: dagre.graphlib.Graph, fork: string, edgeIds: string[]): void {
+  if (!lg.hasNode(fork)) return;
+  type Internal = { rank: number; order: number; dummy?: string };
+  const node = (v: string) => lg.node(v) as unknown as Internal;
+  /** rank → the node each branch occupies there, by branch index. */
+  const byRank = new Map<number, { branch: number; v: string }[]>();
+  edgeIds.forEach((name, branch) => {
+    let v = fork;
+    const seen = new Set<string>();
+    for (;;) {
+      // An edge dagre reversed to break a cycle doesn't leave the fork; leave it be.
+      const e = (lg.outEdges(v) ?? []).find((o) => o.name === name);
+      if (!e || seen.has(e.w)) break;
+      seen.add(e.w);
+      const { rank, dummy } = node(e.w);
+      if (!byRank.has(rank)) byRank.set(rank, []);
+      byRank.get(rank)!.push({ branch, v: e.w });
+      if (!dummy) break; // reached the target concept
+      v = e.w;
+    }
+  });
+  for (const entries of byRank.values()) {
+    if (entries.length < 2) continue;
+    const slots = entries.map((x) => node(x.v).order).sort((a, b) => a - b);
+    entries
+      .sort((a, b) => a.branch - b.branch)
+      .forEach((x, i) => (node(x.v).order = slots[i]));
+  }
 }
 
 function centre(g: dagre.graphlib.Graph, id: string): Point {

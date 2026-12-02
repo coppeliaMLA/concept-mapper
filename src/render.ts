@@ -235,9 +235,9 @@ export function toSvg(laid: LaidOutMap, theme: Theme, opts: { id: string; respon
       continue;
     }
     out.push(
-      `<g class="concept" data-id="${n.id}"><title>${esc(n.label)}</title><rect x="${num(n.x - n.width / 2)}" y="${num(
+      `<g class="concept ${n.conceptKind === "class" ? "class" : "object"}" data-id="${n.id}"><title>${esc(n.label)}</title><rect x="${num(n.x - n.width / 2)}" y="${num(
         n.y - n.height / 2,
-      )}" width="${n.width}" height="${n.height}" rx="${theme.nodeRadius}" fill="${esc(theme.nodeFill)}" stroke="${esc(
+      )}" width="${n.width}" height="${n.height}" rx="${n.conceptKind === "class" ? theme.classRadius : theme.nodeRadius}" fill="${esc(theme.nodeFill)}" stroke="${esc(
         theme.nodeStroke,
       )}" stroke-width="${theme.nodeStrokeWidth}"/>${textBlock(n.lines, n.x, n.y, theme.fontSize, theme.nodeText, theme)}</g>`,
     );

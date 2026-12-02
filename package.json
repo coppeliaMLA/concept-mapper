@@ -39,10 +39,12 @@
     "graph"
   ],
   "dependencies": {
-    "@dagrejs/dagre": "^1.1.4"
+    "@dagrejs/dagre": "^1.1.4",
+    "pluralize": "^8.0.0"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
+    "@types/pluralize": "^0.0.33",
     "esbuild": "^0.24.0",
     "typescript": "^5.6.0",
     "vitest": "^2.1.0"

@@ -19,8 +19,10 @@ export interface Theme {
   nodeStroke: string;
   nodeStrokeWidth: number;
   nodeText: string;
-  /** Corner radius of concept boxes. */
+  /** Corner radius of object boxes (single things); 0 is sharp. */
   nodeRadius: number;
+  /** Corner radius of class boxes (sets of things). */
+  classRadius: number;
   /** Space between label text and box edge, px. */
   nodePaddingX: number;
   nodePaddingY: number;
@@ -61,6 +63,7 @@ const base: Theme = {
   nodeStrokeWidth: 1,
   nodeText: "#1f1f1f",
   nodeRadius: 0,
+  classRadius: 10,
   nodePaddingX: 22,
   nodePaddingY: 16,
   nodeMaxTextWidth: 180,

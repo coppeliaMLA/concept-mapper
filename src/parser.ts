@@ -22,9 +22,31 @@
  * A concept name drops a leading article ("a", "an", "the"), so
  * `a sample space =is a= set` makes a node labelled "sample space". A name used both
  * singular and plural ("container", "containers") is one node, labelled "container(s)".
+ *
+ * Every concept is a class or an object. A class is a set of things, drawn with rounded corners;
+ * the sentence shows it by counting it, as English does for countable nouns:
+ *
+ * - "a" or "an", before the name or ending the relation: `a random variable`,
+ *   `X =is an= F-measurable function`;
+ * - a plural: `outcomes`, `criteria`, or "container" and "containers" merged into
+ *   "container(s)". The verb after a line's first concept settles its number when it shows it
+ *   (`data =are= …` plural, `lens =focuses= …` singular); see number.ts;
+ * - after a relation ending in "kind of", "type of", "sort of", "subclass of", "subtype of",
+ *   "subset of", "instance of", "member of", "element of" or "example of"
+ *   (`Fido =is an instance of= dog`), and before one starting "is a kind of", "is a subclass
+ *   of", "are a type of" and so on (`dog =is a kind of= mammal` makes both classes).
+ *
+ * Everything else is an object, a single thing drawn with sharp corners: a name ("Google"), a
+ * mass or abstract noun ("maximum likelihood estimation"), or a concept with "the". A concept
+ * that is a class on any line is a class everywhere.
  */
 
+import { singularOf, mergedLabel, verbNumber, wordNumber, type GrammaticalNumber } from "./number.js";
+
 export type Direction = "LR" | "TD";
+
+/** A class is a set of things (rounded corners); an object is a single thing (sharp corners). */
+export type ConceptKind = "class" | "object";
 
 export interface Concept {
   /** Stable id, `c0`, `c1`, … in order of first appearance. */
@@ -33,6 +55,8 @@ export interface Concept {
   label: string;
   /** Every name written for this concept, without a leading article ("container", "containers"). */
   names: string[];
+  /** "class" when any line counts it (a/an, a plural, "kind of"…), otherwise "object". */
+  kind: ConceptKind;
 }
 
 export interface Branch {
@@ -101,26 +125,34 @@ const clean = (s: string) => s.trim().replace(/\s+/g, " ");
 /** A leading "a", "an" or "the" followed by more words. A concept that is only "A" is kept. */
 const LEADING_ARTICLE = /^(?:a|an|the)\s+(?=\S)/i;
 
+/** A leading "a" or "an" followed by more words: the concept is a class. */
+const INDEFINITE_ARTICLE = /^an?\s+(?=\S)/i;
+/** A relation ending in the word "a" or "an" (`=is an=`): the concept after it is a class. */
+const ENDS_WITH_INDEFINITE_ARTICLE = /(?:^|\s)an?$/i;
+/** A relation ending "kind of", "instance of"…: the concept after it is a class. */
+const ENDS_WITH_CLASS_OF =
+  /(?:^|\s)(?:kind|type|sort|subclass|subtype|subset|instance|member|element|example)s?\s+of$/i;
+/** A relation starting "is a kind of", "are subsets of"…: the concept before it is a class too. */
+const STARTS_WITH_CLASS_OF =
+  /^(?:is|are)\s+(?:an?\s+)?(?:kind|type|sort|subclass|subtype|subset)s?\s+of\b/i;
+
 /** Concept names drop a leading article, so "a sample space" and "sample space" are one node. */
 const conceptName = (s: string) => clean(s).replace(LEADING_ARTICLE, "");
 
-/** Plural endings, tried in order: "container" + "s", "box" + "es". */
-const PLURAL_SUFFIXES = ["s", "es"];
-
 /**
  * The label each concept name is drawn with. When a name appears both singular and plural
- * ("container" and "containers"), both map to one node labelled "container(s)".
+ * ("container" and "containers"), both map to one node labelled "container(s)";
+ * "hypothesis" and "hypotheses" to "hypothesis/hypotheses".
  */
 function mergePlurals(names: Iterable<string>): Map<string, string> {
   const all = new Set(names);
   const label = new Map<string, string>();
-  for (const name of all) {
-    if (label.has(name)) continue;
-    const suffix = PLURAL_SUFFIXES.find((sfx) => all.has(name + sfx) && !label.has(name + sfx));
-    if (suffix === undefined) continue;
-    const merged = `${name}(${suffix})`;
-    label.set(name, merged);
-    label.set(name + suffix, merged);
+  for (const plural of all) {
+    const singular = singularOf(plural);
+    if (singular === undefined || !all.has(singular) || label.has(singular)) continue;
+    const merged = mergedLabel(singular, plural);
+    label.set(singular, merged);
+    label.set(plural, merged);
   }
   for (const name of all) if (!label.has(name)) label.set(name, name);
   return label;
@@ -136,12 +168,19 @@ export function parse(source: string): ConceptMap {
   let sawContent = false;
 
   /** Every well-formed sentence, kept until all names are known so plurals can be merged. */
-  const sentences: { names: string[]; labels: string[]; line: number; sentence: string }[] = [];
+  const sentences: {
+    names: string[];
+    labels: string[];
+    /** Per name: whether this line counts it as a class. */
+    isClass: boolean[];
+    line: number;
+    sentence: string;
+  }[] = [];
 
   const concept = (label: string): Concept => {
     let c = byLabel.get(label);
     if (!c) {
-      c = { id: `c${concepts.length}`, label, names: [] };
+      c = { id: `c${concepts.length}`, label, names: [], kind: "object" };
       concepts.push(c);
       byLabel.set(label, c);
     }
@@ -181,8 +220,20 @@ export function parse(source: string): ConceptMap {
     sawContent = true;
 
     const parts = line.split(RELATION);
-    const names = parts.filter((_, i) => i % 2 === 0).map(conceptName);
+    const rawNames = parts.filter((_, i) => i % 2 === 0).map(clean);
+    const names = rawNames.map(conceptName);
     const labels = parts.filter((_, i) => i % 2 === 1).map(clean);
+    const isClass = rawNames.map((raw, i) => {
+      const before = i > 0 ? labels[i - 1] : "";
+      const after = i < labels.length ? labels[i] : "";
+      return (
+        INDEFINITE_ARTICLE.test(raw) ||
+        ENDS_WITH_INDEFINITE_ARTICLE.test(before) ||
+        ENDS_WITH_CLASS_OF.test(before) ||
+        // Only the line's first concept is the subject of the relation after it.
+        (i === 0 && STARTS_WITH_CLASS_OF.test(after))
+      );
+    });
 
     const fail = (message: string) => issues.push({ line: lineNo, message, source: raw });
 
@@ -202,24 +253,37 @@ export function parse(source: string): ConceptMap {
     }
 
     const sentence = parts.map(clean).filter((p) => p !== "").join(" ");
-    sentences.push({ names, labels, line: lineNo, sentence });
+    sentences.push({ names, labels, isClass, line: lineNo, sentence });
   });
 
   if (issues.length > 0) throw new ConceptMapSyntaxError(issues);
 
   const nodeLabel = mergePlurals(sentences.flatMap((s) => s.names));
-  const conceptFor = (name: string): string => {
-    const c = concept(nodeLabel.get(name)!);
+
+  // A plural is a class. The verb after a line's first concept says its number best
+  // ("data =are= …", "lens =focuses= …"); a plural verb on any line wins. Otherwise the word.
+  const verbSays = new Map<string, GrammaticalNumber>();
+  for (const { names, labels } of sentences) {
+    const n = labels.length > 0 ? verbNumber(labels[0]) : undefined;
+    if (n !== undefined && verbSays.get(names[0]) !== "plural") verbSays.set(names[0], n);
+  }
+  const isPlural = (name: string) => (verbSays.get(name) ?? wordNumber(name)) === "plural";
+
+  const conceptFor = (name: string, isClass: boolean): string => {
+    const label = nodeLabel.get(name)!;
+    const c = concept(label);
     if (!c.names.includes(name)) c.names.push(name);
+    // A class anywhere is a class everywhere. A name merged with its plural is counted, so a class.
+    if (isClass || isPlural(name) || label !== name) c.kind = "class";
     return c.id;
   };
-  for (const { names, labels, line, sentence } of sentences) {
-    const from = conceptFor(names[0]);
+  for (const { names, labels, isClass, line, sentence } of sentences) {
+    const from = conceptFor(names[0], isClass[0]);
     if (names.length === 1) continue; // standalone concept
 
     const branches: Branch[] = labels.map((label, i) => ({
       label,
-      to: conceptFor(names[i + 1]),
+      to: conceptFor(names[i + 1], isClass[i + 1]),
     }));
 
     if (branches.length === 1) {

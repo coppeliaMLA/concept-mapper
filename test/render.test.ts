@@ -78,6 +78,13 @@ describe("layout", () => {
 });
 
 describe("render", () => {
+  it("rounds the corners of classes and keeps objects sharp", () => {
+    const svg = render("Fido =is a= dog");
+    expect(svg).toMatch(/class="concept object"[^>]*><title>Fido<\/title><rect [^>]*rx="0"/);
+    expect(svg).toMatch(/class="concept class"[^>]*><title>dog<\/title><rect [^>]*rx="10"/);
+    expect(render("Fido =is a= dog", { themeVariables: { classRadius: 4 } })).toContain('rx="4"');
+  });
+
   it("produces an SVG with every concept and relation label", () => {
     const svg = render("Tensorflow =implements= deep neural nets\nTensorflow =was developed by= Google");
     expect(svg.startsWith("<svg")).toBe(true);

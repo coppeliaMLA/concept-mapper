@@ -4,7 +4,7 @@
  * runs into it and the labelled branches leave from it.
  */
 import dagre from "@dagrejs/dagre";
-import type { ConceptMap, Direction } from "./parser.js";
+import type { ConceptKind, ConceptMap, Direction } from "./parser.js";
 import { wrapText, type Font, type TextMeasurer } from "./measure.js";
 import type { Theme } from "./themes.js";
 
@@ -16,6 +16,8 @@ export interface Point {
 export interface LaidOutNode {
   id: string;
   kind: "concept" | "fork";
+  /** For a concept: whether it is a class (a set) or an object. */
+  conceptKind?: ConceptKind;
   label: string;
   lines: string[];
   /** Centre. */
@@ -94,6 +96,7 @@ export function layoutMap(
 
   const nodeLines = new Map<string, string[]>();
   const labels = new Map<string, string>();
+  const conceptKinds = new Map<string, ConceptKind>();
 
   for (const c of map.concepts) {
     const lines = wrapText(c.label, theme.nodeMaxTextWidth, nodeFont, measure);
@@ -101,6 +104,7 @@ export function layoutMap(
     const textHeight = lines.length * theme.fontSize * LINE_HEIGHT;
     nodeLines.set(c.id, lines);
     labels.set(c.id, c.label);
+    conceptKinds.set(c.id, c.kind);
     g.setNode(c.id, {
       width: Math.ceil(textWidth + 2 * theme.nodePaddingX),
       height: Math.ceil(textHeight + 2 * theme.nodePaddingY),
@@ -164,6 +168,7 @@ export function layoutMap(
     return {
       id,
       kind: forkIds.has(id) ? "fork" : "concept",
+      conceptKind: conceptKinds.get(id),
       label: labels.get(id) ?? "",
       lines: nodeLines.get(id) ?? [],
       x: n.x,

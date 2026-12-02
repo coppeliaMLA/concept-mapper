@@ -118,6 +118,20 @@ describe("parse", () => {
   });
 });
 
+describe("merging singular and plural", () => {
+  const labels = (src: string) => parse(src).concepts.map((c) => c.label);
+  it("merges irregular plurals as well as -s and -es", () => {
+    expect(labels("hypothesis =predicts= hypotheses")).toEqual(["hypothesis/hypotheses"]);
+    expect(labels("a datum =is part of= data")).toEqual(["datum/data"]);
+    expect(labels("dependency =of= dependencies")).toEqual(["dependency/dependencies"]);
+    expect(labels("deep neural net =and= deep neural nets")).toEqual(["deep neural net(s)"]);
+    expect(labels("process =runs= processes")).toEqual(["process(es)"]);
+  });
+  it("does not merge a singular word ending in s", () => {
+    expect(labels("lens =and= len")).toEqual(["lens", "len"]);
+  });
+});
+
 describe("names for linking", () => {
   it("records every name a concept was written as, without articles", () => {
     const map = parse("Docker =manages= containers\na container =bundles= software\nthe software");
@@ -133,5 +147,105 @@ describe("names for linking", () => {
       "X processes Y for Z",
       "P Q",
     ]);
+  });
+});
+
+describe("classes and objects", () => {
+  const kinds = (src: string) => Object.fromEntries(parse(src).concepts.map((c) => [c.label, c.kind]));
+
+  it("makes a concept with 'a' or 'an' a class, before the name or ending the relation", () => {
+    expect(kinds("a random variable =is an= F-measurable function\nX =has= an Event")).toEqual({
+      "random variable": "class",
+      "F-measurable function": "class",
+      X: "object",
+      Event: "class",
+    });
+    expect(kinds("X =a= Y\nP =ha= Q")).toMatchObject({ Y: "class", Q: "object" });
+  });
+
+  it("makes a bare singular an object: names, mass and abstract nouns", () => {
+    expect(kinds("maximum likelihood estimation =estimates= the parameter\nTensorflow =uses= software")).toEqual({
+      "maximum likelihood estimation": "object",
+      parameter: "object",
+      Tensorflow: "object",
+      software: "object",
+    });
+    expect(kinds("A =points to= B")).toEqual({ A: "object", B: "object" });
+  });
+
+  it("makes a plural a class", () => {
+    expect(kinds("a sample space =contains= outcomes\nTensorflow =implements= deep neural nets")).toEqual({
+      "sample space": "class",
+      outcomes: "class",
+      Tensorflow: "object",
+      "deep neural nets": "class",
+    });
+    expect(kinds("Docker =manages= containers\na container =bundles= software")["container(s)"]).toBe("class");
+    expect(kinds("box =holds= boxes").box).toBeUndefined();
+    expect(kinds("box =holds= boxes")["box(es)"]).toBe("class");
+  });
+
+  it("does not take words that merely end in s as plurals", () => {
+    expect(
+      kinds("statistics =uses= regression analysis =for= process\nBayes =wrote= famous\nthe lens =has= consensus"),
+    ).toEqual({
+      statistics: "object",
+      "regression analysis": "object",
+      process: "object",
+      Bayes: "object",
+      famous: "object",
+      lens: "object",
+      consensus: "object",
+    });
+    expect(kinds("X =has= bias =and= chaos =and= software =and= series")).toEqual({
+      X: "object",
+      bias: "object",
+      chaos: "object",
+      software: "object",
+      series: "object",
+    });
+  });
+
+  it("recognises irregular plurals", () => {
+    expect(kinds("X =uses= criteria =for= phenomena\nY =has= children =and= hypotheses =and= data")).toEqual({
+      X: "object",
+      criteria: "class",
+      phenomena: "class",
+      Y: "object",
+      children: "class",
+      hypotheses: "class",
+      data: "class",
+    });
+  });
+
+  it("reads a concept's number from the verb after it", () => {
+    expect(kinds("data =is= information\nmeans =are= ends\nlens =focuses= light")).toMatchObject({
+      data: "object",
+      means: "class",
+      lens: "object",
+    });
+    expect(kinds("X =uses= lens\nlens =focuses= light").lens).toBe("object");
+    expect(kinds("X =uses= data\ndata =is= information").data).toBe("object");
+    // A plural verb on any line wins.
+    expect(kinds("data =is= information\ndata =are stored in= warehouse").data).toBe("class");
+    // Adverbs are skipped; prepositions and past tenses say nothing.
+    expect(kinds("data =often is= noise").data).toBe("object");
+    expect(kinds("data =as= evidence\ncriteria =developed by= Y")).toMatchObject({ data: "class", criteria: "class" });
+  });
+
+  it("uses 'kind of', 'instance of' and similar relations", () => {
+    expect(kinds("dog =is a kind of= mammal\nFido =is an instance of= hound")).toEqual({
+      dog: "class",
+      mammal: "class",
+      Fido: "object",
+      hound: "class",
+    });
+    expect(kinds("X =is a member of= club =and a subset of= Y")).toEqual({ X: "object", club: "class", Y: "class" });
+  });
+
+  it("treats a concept as a class when lines disagree", () => {
+    expect(kinds("the dog =chases= cats\nFido =is a= dog")).toMatchObject({ dog: "class" });
+    expect(kinds("a dog =chases= cats\nFido =chases= the dog")).toMatchObject({ dog: "class" });
+    expect(kinds("Google =owns= the dog\nthe dog =likes= Google")).toEqual({ Google: "object", dog: "object" });
   });
 });

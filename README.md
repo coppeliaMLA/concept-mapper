@@ -46,7 +46,27 @@ flowcharts, so diagrams look familiar.
   only "A" is kept as it is.
 - A name used both singular and plural is one concept: `Docker =manages= containers` and
   `a container =bundles= software` share a node labelled "container(s)" ("box" and "boxes" make
-  "box(es)"). A plural whose singular never appears keeps its name.
+  "box(es)", "hypothesis" and "hypotheses" make "hypothesis/hypotheses"). A plural whose singular never appears keeps its name.
+- Every concept is a **class** (a set of things, drawn with rounded corners) or an **object**
+  (a single thing, drawn with sharp corners). A concept is a class when the sentence counts it,
+  as English does for countable nouns:
+  - "a" or "an", before the name or ending the relation: `a random variable`,
+    `X =is an= F-measurable function`;
+  - a plural: `outcomes`, `criteria`, `children`, or "container" and "containers" merged. Words
+    are judged with [pluralize](https://github.com/plurals/pluralize), so irregular plurals count
+    and uncountable nouns ("software", "information") don't. Words ending in "ss", "us", "is",
+    "ics" or "ous" ("process", "analysis", "statistics"), a few others such as "lens" and "bias",
+    and capitalised words ("Bayes") are singular. The verb after a line's first concept settles
+    its number when it shows it: `data =are stored in= warehouse` makes "data" plural,
+    `data =is= information` and `lens =focuses= light` singular. A plural verb on any line wins;
+  - after a relation ending "kind of", "type of", "sort of", "subclass of", "subtype of",
+    "subset of", "instance of", "member of", "element of" or "example of"; and before one
+    starting "is a kind of", "are a type of", "is a subclass of" and so on, so
+    `dog =is a kind of= mammal` makes both classes.
+
+  Everything else is an object: a name (`Google`), a mass or abstract noun
+  (`maximum likelihood estimation`), or a concept with "the". A concept that is a class on any
+  line is a class everywhere.
 - A line with more than two relations, `A =r= B =s= C =t= D`, forks to every concept after the
   first.
 - `graph LR` / `flowchart TD` are accepted as directions too, so mermaid habits don't break.
@@ -84,7 +104,7 @@ import { render, parse, themes } from "concept-mapper";
 
 const svg = render("X =processes= Y =for= Z", {
   theme: "ocean",                       // or a full/partial Theme object
-  themeVariables: { nodeRadius: 6 },    // overrides, e.g. rounded corners
+  themeVariables: { classRadius: 6 },   // overrides, e.g. less rounded class corners
   direction: "TD",                      // used when the source has no direction line
   id: "map-1",                          // id prefix, when several maps share a page
 });
@@ -93,9 +113,10 @@ const svg = render("X =processes= Y =for= Z", {
 `render` returns an SVG string. It works in Node and in browsers. In browsers text is measured
 with a canvas; in Node it uses Helvetica metrics (pass `measureText` to supply your own).
 
-Each parsed concept lists the `names` it was written as (articles dropped), and each relation
+Each parsed concept lists the `names` it was written as (articles dropped) and its `kind`
+(`"class"` or `"object"`), and each relation
 has its `sentence` with the `=` signs removed ("A file is a abstract object"). In the SVG, concept
-groups carry `data-id` and relation paths and labels carry `data-relation` (the relation's index),
+groups carry `data-id` and the class `class` or `object`, and relation paths and labels carry `data-relation` (the relation's index),
 so a host can attach behaviour, as the Obsidian plugin does to open notes.
 
 Lower-level pieces are exported too: `parse` (source → `ConceptMap`), `layoutMap` (→ positioned
@@ -130,7 +151,8 @@ renders on demand. The bundle is `dist/concept-mapper.min.js` (also importable a
 | `mono`    | black on white, for print                              |
 
 A theme is a plain object (see `Theme` in `src/themes.ts`): colours, fonts, padding, spacing,
-arrow size and fork style. Any value can be overridden with `themeVariables` or `--theme-file`.
+arrow size and fork style. `classRadius` (10) rounds class boxes; `nodeRadius` (0) is the
+corner radius of object boxes. Any value can be overridden with `themeVariables` or `--theme-file`.
 Values go straight into SVG attributes, so `var(--my-colour)` works when the SVG is inlined in a
 page. The Obsidian plugin uses this to follow the vault's theme.
 

@@ -76,6 +76,15 @@ The three-way relation is drawn as a forking line: one stem from X splits into l
 in the order the sentence gives them (top to bottom in LR, left to right in TD).
 To draw the article's small circle at the junction instead, set `forkStyle: "circle"` in the theme.
 
+## Playground
+
+Try it at <https://coppeliaMLA.github.io/concept-mapper/>: type sentences on the left and see the map
+on the right. Download it as SVG or PNG, and copy a link that holds the map, theme and direction
+(compressed into the URL fragment, so nothing is stored on a server).
+
+The page is `site/index.html`. `npm run site` builds it with the browser bundle into `_site/`, and
+`.github/workflows/pages.yml` deploys it to GitHub Pages on every push to `main`.
+
 ## CLI
 
 ```sh

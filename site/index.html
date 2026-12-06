@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>concept-mapper playground</title>
+<style>
+  :root {
+    --bg: #fafafa; --panel: #ffffff; --ink: #1f2328; --muted: #656d76;
+    --line: #d0d7de; --accent: #0969da; --error: #cf222e;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body {
+    display: flex; flex-direction: column;
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--ink); background: var(--bg);
+  }
+  header {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel);
+  }
+  header h1 { font-size: 16px; margin: 0 auto 0 0; font-weight: 600; }
+  header h1 a { color: inherit; text-decoration: none; }
+  header label { color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  select, button {
+    font: inherit; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--panel); color: var(--ink); cursor: pointer;
+  }
+  button:hover, select:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  main { flex: 1; display: flex; min-height: 0; }
+  .pane { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .pane + .pane { border-left: 1px solid var(--line); }
+  #source {
+    flex: 1; min-height: 0; width: 100%; resize: none; border: 0; outline: none; padding: 16px;
+    font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--panel); color: var(--ink); tab-size: 2;
+  }
+  #error {
+    display: none; margin: 0; padding: 10px 16px; border-top: 1px solid var(--line);
+    color: var(--error); background: #fff5f5; white-space: pre-wrap;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  #error.show { display: block; }
+  #preview {
+    flex: 1; position: relative; overflow: hidden; cursor: grab;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  #preview.dragging { cursor: grabbing; }
+  #canvas { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+  #canvas svg { display: block; }
+  #preview.stale #canvas { opacity: 0.45; }
+  .zoom {
+    position: absolute; right: 12px; bottom: 12px; display: flex; gap: 4px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .zoom button { border: 0; padding: 4px 10px; min-width: 32px; }
+  .zoom button:hover { background: #eff1f3; }
+  .zoom span { align-self: center; color: var(--muted); font-size: 12px; min-width: 44px; text-align: center; }
+  .help { padding: 8px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  .help code { background: #eff1f3; padding: 1px 4px; border-radius: 4px; }
+  #toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #1f2328; color: #fff; padding: 8px 14px; border-radius: 6px;
+    opacity: 0; transition: opacity 0.2s; pointer-events: none;
+  }
+  #toast.show { opacity: 1; }
+  @media (max-width: 760px) {
+    main { flex-direction: column; }
+    .pane + .pane { border-left: 0; border-top: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="https://github.com/coppeliaMLA/concept-mapper">concept-mapper</a> playground</h1>
+  <label>Theme <select id="theme"></select></label>
+  <label>Direction
+    <select id="direction">
+      <option value="LR">Left to right</option>
+      <option value="TD">Top down</option>
+    </select>
+  </label>
+  <button id="share">Copy link</button>
+  <button id="svg">Download SVG</button>
+  <button id="png" class="primary">Download PNG</button>
+</header>
+<main>
+  <section class="pane">
+    <textarea id="source" spellcheck="false" aria-label="Concept map source"></textarea>
+    <pre id="error" role="alert"></pre>
+    <div class="help">
+      One sentence per line, relation between equals signs: <code>Tensorflow =implements= deep neural nets</code>.
+      <code>%%</code> starts a comment. <a href="https://github.com/coppeliaMLA/concept-mapper#syntax">Full syntax</a>
+    </div>
+  </section>
+  <section class="pane">
+    <div id="preview" aria-live="polite" title="Drag to pan, scroll to zoom, double-click to fit">
+      <div id="canvas"></div>
+      <div class="zoom">
+        <button id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+        <span id="zoom-level">100%</span>
+        <button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+        <button id="zoom-fit" title="Fit to view">Fit</button>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script src="concept-mapper.min.js"></script>
+<script>
+(() => {
+  const EXAMPLE = "Terraform =is a= infrastructure as code tool\nTerraform =is created by= HashiCorp\nTerraform =uses= HCL =to configure= infrastructure\nHCL =is a= declarative language\nHCL =can be used for provisioning= infrastructure\nSnowflake =is a= data and AI platform\nAWS =is a= cloud computing platform\nGoogle Cloud =is a= cloud computing platform\nMicrosoft Azure =is a= cloud computing platform\nSnowflake =runs on= AWS\nSnowflake =runs on= Google Cloud\nSnowflake =runs on= Microsoft Azure\nSnowpark =is a= developer framework\nSnowpark =is part of= Snowflake\nSnowflake =is a= SaaS tool\nSnowflake =uses= RBAC (role based access control)\nRBAC (role based access control) =is a= security framework\na playbook =is a= YAML file\na playbook =configures= infrastructure\na playbook =deploys= applications\na playbook =maps= hosts =to= tasks\nAnsible =uses a= playbook\nAnsible =is an= agentless tool\nAnsible =uses= SSH =to connect to a= server\nKubernetes =orchestrates= containers\nDocker =builds= images =and uses them to run= containers\na container =bundles= software =and= dependencies =and= configuration files\nBigQuery =is a= datawarehouse\nBigQuery =is a= serverless solution\nBigQuery =is a= cloud resource\nGoogle Cloud =provides= BigQuery\nGoogle Cloud =provides= Cloud Run\nCloud Run =is a= compute platform\nCloud Run =is a= cloud resource\nCloud Run =is a= serverless solution\nCloud Run =can run= containers\nseparation of compute from storage =is a= pattern\npattern =is a= reusable solution\nthe principle of least privilege =is a= security principle\nidempotency =is a property of an= operation\nTerraform =aims at= idempotency\nAnsible =aims at= idempotency\nIdentity and Access Management (IAM) =is a= security framework \nIdentity and Access Management (IAM) =verifies= digital identities\nIdentity and Access Management (IAM) =controls access to= cloud resources\nA workload =is a unit of operational demand on a= cloud computing platform\nOAuth 2.0 =is an= authentication protocol\nOpenID Connect (OIDC) =is an= authentication protocol\nOpenID Connect (OIDC) =is built on top of= OAuth 2.0\nContinuous Integration and Continuous Delivery (CI/CD) =is an automated= workflow\nContinuous Integration and Continuous Delivery (CI/CD) =builds, tests, and releases= software\nAn Identity-Aware Proxy (IAP) =is a= security access layer\nAn Identity-Aware Proxy (IAP) =is often paired with= Identity and Access Management (IAM)\nA workspace =groups together= cloud resources\nA scope =limits what a user, application, or service account can do on a= cloud resource\nOAuth 2.0 =uses= scopes\nIdentity and Access Management (IAM) =uses= scopes";
+
+  const $ = (id) => document.getElementById(id);
+  const source = $("source"), preview = $("preview"), canvas = $("canvas"), error = $("error");
+  const themeSel = $("theme"), dirSel = $("direction");
+  const cm = window.conceptMapper;
+
+  const themeNames = cm.themeNames();
+  for (const name of themeNames) themeSel.add(new Option(name, name));
+
+  // ---- Shareable URL: #theme=…&dir=…&src=<deflate-raw, base64url> -------------------
+  const b64url = (bytes) => {
+    let s = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  };
+  const unb64url = (str) => {
+    const s = atob(str.replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from(s, (c) => c.charCodeAt(0));
+  };
+  const pipe = async (bytes, stream) =>
+    new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+
+  const canCompress = typeof CompressionStream === "function";
+  async function encode(text) {
+    const bytes = new TextEncoder().encode(text);
+    // "z" prefix = deflate-raw compressed, "u" = plain UTF-8.
+    return canCompress ? "z" + b64url(await pipe(bytes, new CompressionStream("deflate-raw"))) : "u" + b64url(bytes);
+  }
+  async function decode(str) {
+    const kind = str[0], bytes = unb64url(str.slice(1));
+    if (kind === "z") return new TextDecoder().decode(await pipe(bytes, new DecompressionStream("deflate-raw")));
+    if (kind === "u") return new TextDecoder().decode(bytes);
+    throw new Error("unknown encoding");
+  }
+
+  async function writeHash() {
+    const params = new URLSearchParams();
+    params.set("theme", themeSel.value);
+    params.set("dir", dirSel.value);
+    params.set("src", await encode(source.value));
+    history.replaceState(null, "", "#" + params.toString());
+  }
+
+  async function readHash() {
+    const params = new URLSearchParams(location.hash.slice(1));
+    const theme = params.get("theme"), dir = params.get("dir"), src = params.get("src");
+    if (theme && themeNames.includes(theme)) themeSel.value = theme;
+    if (dir === "LR" || dir === "TD") dirSel.value = dir;
+    if (src) {
+      try { return await decode(src); } catch { toast("Couldn't read the map in this link"); }
+    }
+    return null;
+  }
+
+  // ---- Rendering ------------------------------------------------------------------
+  const options = (extra) => ({ theme: themeSel.value, direction: dirSel.value, id: "playground", ...extra });
+  let lastGood = false;
+
+  function draw() {
+    try {
+      // Fixed-size SVG: the viewport below does the scaling.
+      canvas.innerHTML = cm.render(source.value, options({ responsive: false }));
+      preview.classList.remove("stale");
+      error.classList.remove("show");
+      lastGood = true;
+    } catch (e) {
+      // Keep the last good map on screen, faded, and show the problem under the editor.
+      preview.classList.add("stale");
+      error.textContent = e.message;
+      error.classList.add("show");
+      lastGood = false;
+    }
+    const bg = cm.resolveTheme(themeSel.value).background;
+    preview.style.background = bg === "transparent" ? "" : bg;
+  }
+
+  let timer;
+  function scheduleUpdate() {
+    clearTimeout(timer);
+    timer = setTimeout(() => { draw(); writeHash(); }, 200);
+  }
+
+  source.addEventListener("input", scheduleUpdate);
+  themeSel.addEventListener("change", () => { draw(); writeHash(); });
+  dirSel.addEventListener("change", () => { draw(); fit(); writeHash(); });
+  window.addEventListener("hashchange", async () => {
+    const text = await readHash();
+    if (text !== null && text !== source.value) source.value = text;
+    draw();
+    fit();
+  });
+
+  // ---- Zoom and pan ---------------------------------------------------------------
+  // The map keeps its zoom and position while you type; it is fitted to the view on load,
+  // when the direction changes, from the Fit button and on double-click.
+  const view = { x: 0, y: 0, k: 1 };
+  const MIN_K = 0.1, MAX_K = 8;
+
+  function applyView() {
+    canvas.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.k})`;
+    $("zoom-level").textContent = Math.round(view.k * 100) + "%";
+  }
+
+  function fit() {
+    const svg = canvas.querySelector("svg");
+    if (!svg) return;
+    const w = Number(svg.getAttribute("width")), h = Number(svg.getAttribute("height"));
+    const pad = 24, vw = preview.clientWidth - pad * 2, vh = preview.clientHeight - pad * 2;
+    view.k = Math.min(1.5, Math.max(MIN_K, Math.min(vw / w, vh / h)));
+    view.x = (preview.clientWidth - w * view.k) / 2;
+    view.y = (preview.clientHeight - h * view.k) / 2;
+    applyView();
+  }
+
+  // Zoom by `factor`, keeping the point (px, py) of the viewport still.
+  function zoomAt(factor, px, py) {
+    const k = Math.min(MAX_K, Math.max(MIN_K, view.k * factor));
+    view.x = px - ((px - view.x) * k) / view.k;
+    view.y = py - ((py - view.y) * k) / view.k;
+    view.k = k;
+    applyView();
+  }
+  const zoomCentre = (factor) => zoomAt(factor, preview.clientWidth / 2, preview.clientHeight / 2);
+
+  preview.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const r = preview.getBoundingClientRect();
+    // Trackpad pinches arrive as wheel events with ctrlKey and small deltas.
+    const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    zoomAt(Math.exp(-delta * (e.ctrlKey ? 0.01 : 0.002)), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+
+  // Drag with one pointer to pan; pinch with two to zoom (touch screens).
+  const pointers = new Map();
+  let pinch = null;
+  preview.addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".zoom")) return;
+    preview.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    preview.classList.add("dragging");
+  });
+  preview.addEventListener("pointermove", (e) => {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    const now = { x: e.clientX, y: e.clientY };
+    if (pointers.size === 1) {
+      view.x += now.x - prev.x;
+      view.y += now.y - prev.y;
+      applyView();
+    } else if (pointers.size === 2) {
+      const [a, b] = [...pointers.entries()].map(([id, p]) => (id === e.pointerId ? now : p));
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      const r = preview.getBoundingClientRect();
+      if (pinch) zoomAt(dist / pinch, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+      pinch = dist;
+    }
+    pointers.set(e.pointerId, now);
+  });
+  const endPointer = (e) => {
+    pointers.delete(e.pointerId);
+    pinch = null;
+    if (pointers.size === 0) preview.classList.remove("dragging");
+  };
+  preview.addEventListener("pointerup", endPointer);
+  preview.addEventListener("pointercancel", endPointer);
+  preview.addEventListener("dblclick", (e) => { if (!e.target.closest(".zoom")) fit(); });
+
+  $("zoom-in").addEventListener("click", () => zoomCentre(1.25));
+  $("zoom-out").addEventListener("click", () => zoomCentre(1 / 1.25));
+  $("zoom-fit").addEventListener("click", fit);
+
+  // ---- Downloads --------------------------------------------------------------------
+  function fixedSvg() {
+    if (!lastGood) { toast("Fix the error first"); return null; }
+    return cm.render(source.value, options({ responsive: false }));
+  }
+  function save(blob, filename) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  $("svg").addEventListener("click", () => {
+    const svg = fixedSvg();
+    if (svg) save(new Blob([svg], { type: "image/svg+xml" }), "concept-map.svg");
+  });
+
+  $("png").addEventListener("click", () => {
+    const svg = fixedSvg();
+    if (!svg) return;
+    const doc = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
+    const width = Number(doc.getAttribute("width")), height = Number(doc.getAttribute("height"));
+    const scale = 2; // crisp on high-DPI screens and in slides
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(width * scale);
+      canvas.height = Math.ceil(height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob((blob) => save(blob, "concept-map.png"), "image/png");
+    };
+    img.onerror = () => toast("Couldn't make the PNG");
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  });
+
+  $("share").addEventListener("click", async () => {
+    await writeHash();
+    try {
+      await navigator.clipboard.writeText(location.href);
+      toast("Link copied");
+    } catch {
+      toast("Copy the address bar to share");
+    }
+  });
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+  }
+
+  // ---- Start ------------------------------------------------------------------------
+  readHash().then((text) => {
+    source.value = text ?? EXAMPLE;
+    draw();
+    fit();
+    if (text === null) writeHash();
+  });
+})();
+</script>
+</body>
+</html>

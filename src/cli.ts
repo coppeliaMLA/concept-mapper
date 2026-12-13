@@ -5,6 +5,7 @@
  *   concept-mapper map.concept -o map.svg
  *   cat map.concept | concept-mapper -t dark > map.svg
  *   concept-mapper notes.md -o notes.out.md      # renders every ```conceptmap block
+ *   concept-mapper --format -w notes.md          # sorts the statements in place
  */
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { basename, dirname, extname, join, relative } from "node:path";
@@ -12,6 +13,7 @@ import { parseArgs } from "node:util";
 import { render, type RenderOptions } from "./render.js";
 import { ConceptMapSyntaxError, type Direction } from "./parser.js";
 import { themeNames, type Theme } from "./themes.js";
+import { formatSource, formatMarkdown, CONCEPTMAP_FENCE } from "./format.js";
 
 const HELP = `Usage: concept-mapper [options] [input]
 
@@ -30,6 +32,11 @@ Options:
   -b, --background COL  Background colour, or "transparent"
       --fixed-size      Write fixed width/height instead of a responsive SVG
       --list-themes     Print the built-in theme names
+  -f, --format          Sort the statements instead of rendering: by first concept, then
+                        second and so on (articles and plurals ignored, as in node names).
+                        For Markdown input, sorts every \`\`\`conceptmap block.
+                        Writes to stdout, --output, or the input file with --write.
+  -w, --write           With --format, rewrite the input file in place
   -h, --help            Show this help
   -v, --version         Show the version
 
@@ -65,13 +72,11 @@ function version(): string {
   return pkg.version;
 }
 
-const FENCE = /^([ \t]*)(`{3,}|~{3,})[ \t]*(?:conceptmap|concept-map)[^\n]*\n([\s\S]*?)\n\1\2[ \t]*$/gm;
-
 function renderMarkdown(markdown: string, output: string, options: RenderOptions): string {
   const outDir = dirname(output);
   const stem = basename(output, extname(output));
   let n = 0;
-  return markdown.replace(FENCE, (_match, indent: string, _fence: string, body: string) => {
+  return markdown.replace(CONCEPTMAP_FENCE, (_match, indent: string, _fence: string, body: string) => {
     n += 1;
     const svgPath = join(outDir, `${stem}-${n}.svg`);
     mkdirSync(dirname(svgPath), { recursive: true });
@@ -93,6 +98,8 @@ function main() {
         background: { type: "string", short: "b" },
         "fixed-size": { type: "boolean" },
         "list-themes": { type: "boolean" },
+        format: { type: "boolean", short: "f" },
+        write: { type: "boolean", short: "w" },
         help: { type: "boolean", short: "h" },
         version: { type: "boolean", short: "v" },
       },
@@ -106,6 +113,19 @@ function main() {
   if (values.version) return void process.stdout.write(`${version()}\n`);
   if (values["list-themes"]) return void process.stdout.write(`${themeNames().join("\n")}\n`);
   if (positionals.length > 1) fail("expected at most one input file");
+  if (values.write && !values.format) fail("--write only goes with --format");
+
+  if (values.format) {
+    const input = positionals[0];
+    if (values.write && (!input || input === "-")) fail("--write needs an input file");
+    const source = readInput(input);
+    const isMarkdown = !!input && /\.(md|markdown)$/i.test(input);
+    const formatted = isMarkdown ? formatMarkdown(source) : formatSource(source);
+    const output = values.write ? input : values.output;
+    if (output) writeFileSync(output, formatted);
+    else process.stdout.write(formatted);
+    return;
+  }
 
   let direction: Direction | undefined;
   if (values.direction) {

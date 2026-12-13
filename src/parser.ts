@@ -111,14 +111,14 @@ const DIRECTION_WORDS: Record<string, Direction> = {
   "top-to-bottom": "TD",
 };
 
-function readDirection(word: string): Direction | undefined {
+export function readDirection(word: string): Direction | undefined {
   return DIRECTION_WORDS[word.trim().toLowerCase().replace(/\s+/g, "-")];
 }
 
 /** `direction LR`, `direction: top-down`, `graph TD`, `flowchart LR` */
-const DIRECTIVE = /^(direction|graph|flowchart)\s*:?\s*(.+?)\s*;?$/i;
+export const DIRECTIVE = /^(direction|graph|flowchart)\s*:?\s*(.+?)\s*;?$/i;
 /** Separator between concepts: `=label=`, or `==` for an unlabelled arrow. */
-const RELATION = /=([^=]*)=/;
+export const RELATION = /=([^=]*)=/;
 
 const clean = (s: string) => s.trim().replace(/\s+/g, " ");
 
@@ -137,14 +137,14 @@ const STARTS_WITH_CLASS_OF =
   /^(?:is|are)\s+(?:an?\s+)?(?:kind|type|sort|subclass|subtype|subset)s?\s+of\b/i;
 
 /** Concept names drop a leading article, so "a sample space" and "sample space" are one node. */
-const conceptName = (s: string) => clean(s).replace(LEADING_ARTICLE, "");
+export const conceptName = (s: string) => clean(s).replace(LEADING_ARTICLE, "");
 
 /**
  * The label each concept name is drawn with. When a name appears both singular and plural
  * ("container" and "containers"), both map to one node labelled "container(s)";
  * "hypothesis" and "hypotheses" to "hypothesis/hypotheses".
  */
-function mergePlurals(names: Iterable<string>): Map<string, string> {
+export function mergePlurals(names: Iterable<string>): Map<string, string> {
   const all = new Set(names);
   const label = new Map<string, string>();
   for (const plural of all) {

@@ -8,3 +8,4 @@ export { themes, themeNames, resolveTheme } from "./themes.js";
 export type { Theme, ThemeName } from "./themes.js";
 export { approximateMeasurer, createCanvasMeasurer, wrapText } from "./measure.js";
 export type { TextMeasurer, Font } from "./measure.js";
+export { formatSource, formatMarkdown } from "./format.js";

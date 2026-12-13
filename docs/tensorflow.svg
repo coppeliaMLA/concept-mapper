@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="concept-map-1" class="concept-map" width="484" height="176" viewBox="0 0 484 176" role="img" aria-label="Concept map">
+<defs><marker id="concept-map-1-arrow" viewBox="0 0 10 10" refX="5.56" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L10,5L0,10z" fill="#555555"/></marker></defs>
+<rect width="484" height="176" fill="#ffffff"/>
+<g class="relations" fill="none" stroke="#555555" stroke-width="1.4">
+<path data-from="c0" data-to="c1" data-relation="0" d="M135,69.38L149.58,64.82C164.17,60.25,193.33,51.13,221.83,46.56C250.33,42,278.17,42,292.08,42L306,42" marker-end="url(#concept-map-1-arrow)"/>
+<path data-from="c0" data-to="c2" data-relation="1" d="M135,106.62L149.58,111.18C164.17,115.75,193.33,124.87,227.17,129.44C261,134,299.5,134,318.75,134L338,134" marker-end="url(#concept-map-1-arrow)"/>
+</g>
+<g class="relation-labels">
+<g class="relation-label" data-relation="0"><rect x="185.18" y="35.35" width="76" height="22" fill="#ffffff" rx="2"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f1f1f"><tspan x="223.18" y="51.25">implements</tspan></text></g>
+<g class="relation-label" data-relation="1"><rect x="165.75" y="117.89" width="115" height="22" fill="#ffffff" rx="2"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f1f1f"><tspan x="223.25" y="133.79">was developed by</tspan></text></g>
+</g>
+<g class="concepts">
+<g class="concept object" data-id="c0"><title>Tensorflow</title><rect x="16" y="62" width="119" height="52" rx="0" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="75.5" y="93.6">Tensorflow</tspan></text></g>
+<g class="concept class" data-id="c1"><title>deep neural nets</title><rect x="310" y="16" width="158" height="52" rx="10" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="389" y="47.6">deep neural nets</tspan></text></g>
+<g class="concept object" data-id="c2"><title>Google</title><rect x="342" y="108" width="94" height="52" rx="0" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="389" y="139.6">Google</tspan></text></g>
+</g>
+</svg>

@@ -15,16 +15,12 @@ Tensorflow =was developed by= Google
 
 renders as
 
-```
-              implements
-           ┌────────────▶ deep neural nets
-Tensorflow ┤
-           └────────────▶ Google
-            was developed by
-```
+![Tensorflow implements deep neural nets; Tensorflow was developed by Google](docs/tensorflow.svg)
 
 Layout uses [dagre](https://github.com/dagrejs/dagre), the layered layout behind mermaid's
-flowcharts, so diagrams look familiar.
+flowcharts, so diagrams look familiar. On top of dagre's ordering it runs the transpose step of
+Graphviz's dot (swapping neighbours while that removes crossings), so edges fanning out from one
+concept don't cross on the way to their targets.
 
 ## Syntax
 
@@ -76,6 +72,142 @@ The three-way relation is drawn as a forking line: one stem from X splits into l
 in the order the sentence gives them (top to bottom in LR, left to right in TD).
 To draw the article's small circle at the junction instead, set `forkStyle: "circle"` in the theme.
 
+![X processes Y for Z](docs/three-way.svg)
+
+## Examples
+
+These are in `examples/`, drawn with the default theme.
+
+A readable list of propositions, with no arrows to write: each one points the way the sentence
+reads.
+
+```
+Docker =builds= images
+Docker =runs= containers
+containers =are running instances of= images
+images =are built from= Dockerfiles
+Docker Hub =is a= registry
+a registry =stores= images
+Kubernetes =schedules= containers
+Kubernetes =was developed by= Google
+```
+
+![Docker concept map](docs/docker.svg)
+
+Relations with more than two concepts fork, with the branches in the order of the sentence, so it
+can be read off the map:
+
+```
+Docker =builds an= image =from a= Dockerfile =and a= build context
+Kubernetes =schedules= containers =onto= nodes
+```
+
+![Forking relations](docs/docker-relations.svg)
+
+Leading articles are dropped, so a concept can be the subject of one sentence and the object of
+another:
+
+```
+a Dockerfile =lists the steps for building an= image
+an image =is stored in a= registry
+an image =is a template for a= container
+a container =runs on a= host
+the host =runs the= Docker daemon
+Docker Hub =is a= registry
+```
+
+![Articles dropped from concept names](docs/docker-articles.svg)
+
+A name used in the singular in one sentence and the plural in another is one concept:
+
+```
+Kubernetes =manages= pods
+a pod =groups= containers
+a container =is a running instance of an= image
+images =are stored in= registries
+Docker Hub =is a= registry
+nodes =run= pods
+```
+
+![Singular and plural merged](docs/kubernetes-plurals.svg)
+
+Classes (rounded) and objects (sharp): an "is a" between two classes means something different
+from an "is a" between an object and a class.
+
+```
+Docker Hub =is a= public registry
+Amazon ECR =is a= private registry
+a public registry =is a kind of= registry
+a private registry =is a kind of= registry
+an image =is stored in a= registry
+ubuntu:24.04 =is an= image
+Docker Hub =hosts= ubuntu:24.04
+```
+
+![Classes and objects](docs/registries-classes.svg)
+
+Because the arrow follows the sentence, the active and passive voices give different maps.
+`Google =developed= Kubernetes`:
+
+![Active voice](docs/active.svg)
+
+and `Kubernetes =was developed by= Google`:
+
+![Passive voice](docs/passive.svg)
+
+Maps can get satisfyingly complicated: here is probability and statistical inference
+(`examples/probability.concept`, 40 sentences).
+
+![Probability and statistical inference](docs/probability.svg)
+
+<details>
+<summary>Source</summary>
+
+```
+a sample space =is a= set
+an event space =is a= set
+an event space =is a σ-algebra on a= sample space
+a sample space =is the set of all the possible= outcomes =of an= experiment
+an outcome =has an= information content
+information content =is the negative log of the probability of an= outcome
+a probability measure =is a= function
+a probability measure =maps an= event space =onto a = subset of the real numbers between 0 and 1
+a probability triple =is made up of a= sample space =and an= event space =and a= probability measure
+a probability distribution =is a= function
+a probability mass function =maps the values of a= random variable =onto a= subset of the real numbers between 0 and 1
+a continuous distribution =is a= probability distribution
+a continuous distribution =has a= probability density function
+a discrete distribution =has a= probability mass function
+a normal distribution =is a= continuous distribution
+a binomial distribution =is a= discrete distribution
+a binomial distribution =is approximated for large n by a= normal distribution
+a discrete distribution =is a= probability distribution
+a random variable =maps a= sample space =onto a subset of the= real numbers
+a random variable =is an= F-measurable function
+an F-measurable function =is a= function
+the real numbers =are a= set
+a sample =is a series of realisations of a= random variable
+a sample mean =describes a= sample
+a sample mean =has a= sampling distribution =that is approximated for large n by a= normal distribution
+an estimator =estimates an= expected value =or a= population parameter
+an estimator =is a= random variable
+Shannon entropy =measures the expected= information content =of a= random variable
+information content =is measured in= bits
+Kullback–Leibler divergence =measures how far an approximation diverges from the true= probability distribution
+Kullback–Leibler divergence =is equivalent to= cross-entropy =minus= Shannon entropy
+a model parameter =is a= fixed but unknown quantity
+a population parameter =is usually a= fixed but unknown quantity
+maximum likelihood estimation =is an= optimisation method
+maximum likelihood estimation =finds the values of the = model parameters =that maximise the= log likelihood function
+the Fisher information =is the negation of the= expected value =of the second derivative of the= log likelihood function
+the expected value =is the probability-weighted average of all possible values of a= random variable
+an expected value =is a= real number
+expectation =is a= function
+expectation =maps a= probability distribution =onto an= expected value
+```
+
+</details>
+
 ## Playground
 
 Try it at <https://coppeliaMLA.github.io/concept-mapper/>: type sentences on the left and see the map
@@ -105,6 +237,24 @@ concept-mapper notes.md -o build/notes.md   # renders every ```conceptmap block 
 | `-b, --background COL`  | Background colour, or `transparent`                               |
 | `--fixed-size`          | Fixed width/height instead of a responsive SVG                    |
 | `--list-themes`         | List the built-in themes                                          |
+| `-f, --format`          | Sort the statements instead of rendering (see below)              |
+| `-w, --write`           | With `--format`, rewrite the input file in place                  |
+
+### Formatting
+
+`concept-mapper --format` sorts a map's statements: by first concept, then second, and so on.
+Concepts compare as node names do, without a leading article and with singular and plural merged,
+so `a container =has= a lid` and `containers =hold= things` sit together. Ties fall to the relation
+labels. Direction lines move to the top; a comment line moves with the statement after it. Blank
+lines between statements are dropped. For a Markdown file, every ```` ```conceptmap ```` block is
+sorted and the rest is left alone.
+
+```sh
+concept-mapper --format map.concept          # sorted map to stdout
+concept-mapper --format -w notes.md          # sort every conceptmap block in place
+```
+
+`formatSource(source)` and `formatMarkdown(markdown)` do the same from the library.
 
 ## Library
 
@@ -175,6 +325,16 @@ npm install
 npm test             # vitest
 npm run build        # dist/ (ESM + types, CLI, browser bundle)
 npm run examples     # renders examples/*.concept in every theme to examples/out/
+```
+
+The images in this README are in `docs/`, drawn from `examples/`. After a change to the look,
+regenerate them:
+
+```sh
+for f in tensorflow three-way docker docker-relations docker-articles kubernetes-plurals \
+         registries-classes active passive probability; do
+  node dist/cli.js examples/$f.concept --fixed-size -o docs/$f.svg
+done
 ```
 
 ## Used by

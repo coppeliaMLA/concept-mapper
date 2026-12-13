@@ -1,0 +1,6 @@
+a Dockerfile =lists the steps for building an= image
+an image =is stored in a= registry
+an image =is a template for a= container
+a container =runs on a= host
+the host =runs the= Docker daemon
+Docker Hub =is a= registry

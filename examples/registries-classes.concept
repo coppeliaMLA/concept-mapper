@@ -1,0 +1,7 @@
+Docker Hub =is a= public registry
+Amazon ECR =is a= private registry
+a public registry =is a kind of= registry
+a private registry =is a kind of= registry
+an image =is stored in a= registry
+ubuntu:24.04 =is an= image
+Docker Hub =hosts= ubuntu:24.04

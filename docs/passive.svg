@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="concept-map-1" class="concept-map" width="423" height="84" viewBox="0 0 423 84" role="img" aria-label="Concept map">
+<defs><marker id="concept-map-1-arrow" viewBox="0 0 10 10" refX="5.56" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L10,5L0,10z" fill="#555555"/></marker></defs>
+<rect width="423" height="84" fill="#ffffff"/>
+<g class="relations" fill="none" stroke="#555555" stroke-width="1.4">
+<path data-from="c0" data-to="c1" data-relation="0" d="M138,42L152.58,42C167.17,42,196.33,42,224.83,42C253.33,42,281.17,42,295.08,42L309,42" marker-end="url(#concept-map-1-arrow)"/>
+</g>
+<g class="relation-labels">
+<g class="relation-label" data-relation="0"><rect x="167.33" y="31" width="115" height="22" fill="#ffffff" rx="2"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f1f1f"><tspan x="224.83" y="46.9">was developed by</tspan></text></g>
+</g>
+<g class="concepts">
+<g class="concept object" data-id="c0"><title>Kubernetes</title><rect x="16" y="16" width="122" height="52" rx="0" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="77" y="47.6">Kubernetes</tspan></text></g>
+<g class="concept object" data-id="c1"><title>Google</title><rect x="313" y="16" width="94" height="52" rx="0" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="360" y="47.6">Google</tspan></text></g>
+</g>
+</svg>

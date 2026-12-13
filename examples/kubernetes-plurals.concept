@@ -1,0 +1,6 @@
+Kubernetes =manages= pods
+a pod =groups= containers
+a container =is a running instance of an= image
+images =are stored in= registries
+Docker Hub =is a= registry
+nodes =run= pods

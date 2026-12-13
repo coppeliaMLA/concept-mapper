@@ -1,0 +1,8 @@
+Docker =builds= images
+Docker =runs= containers
+containers =are running instances of= images
+images =are built from= Dockerfiles
+Docker Hub =is a= registry
+a registry =stores= images
+Kubernetes =schedules= containers
+Kubernetes =was developed by= Google

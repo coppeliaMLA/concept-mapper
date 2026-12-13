@@ -1,0 +1,40 @@
+a sample space =is a= set
+an event space =is a= set
+an event space =is a σ-algebra on a= sample space
+a sample space =is the set of all the possible= outcomes =of an= experiment
+an outcome =has an= information content
+information content =is the negative log of the probability of an= outcome
+a probability measure =is a= function
+a probability measure =maps an= event space =onto a = subset of the real numbers between 0 and 1
+a probability triple =is made up of a= sample space =and an= event space =and a= probability measure
+a probability distribution =is a= function
+a probability mass function =maps the values of a= random variable =onto a= subset of the real numbers between 0 and 1
+a continuous distribution =is a= probability distribution
+a continuous distribution =has a= probability density function
+a discrete distribution =has a= probability mass function
+a normal distribution =is a= continuous distribution
+a binomial distribution =is a= discrete distribution
+a binomial distribution =is approximated for large n by a= normal distribution
+a discrete distribution =is a= probability distribution
+a random variable =maps a= sample space =onto a subset of the= real numbers
+a random variable =is an= F-measurable function
+an F-measurable function =is a= function
+the real numbers =are a= set
+a sample =is a series of realisations of a= random variable
+a sample mean =describes a= sample
+a sample mean =has a= sampling distribution =that is approximated for large n by a= normal distribution
+an estimator =estimates an= expected value =or a= population parameter
+an estimator =is a= random variable
+Shannon entropy =measures the expected= information content =of a= random variable
+information content =is measured in= bits
+Kullback–Leibler divergence =measures how far an approximation diverges from the true= probability distribution
+Kullback–Leibler divergence =is equivalent to= cross-entropy =minus= Shannon entropy
+a model parameter =is a= fixed but unknown quantity
+a population parameter =is usually a= fixed but unknown quantity
+maximum likelihood estimation =is an= optimisation method
+maximum likelihood estimation =finds the values of the = model parameters =that maximise the= log likelihood function
+the Fisher information =is the negation of the= expected value =of the second derivative of the= log likelihood function
+the expected value =is the probability-weighted average of all possible values of a= random variable
+an expected value =is a= real number
+expectation =is a= function
+expectation =maps a= probability distribution =onto an= expected value

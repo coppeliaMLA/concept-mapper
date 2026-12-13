@@ -1,0 +1,2 @@
+Docker =builds an= image =from a= Dockerfile =and a= build context
+Kubernetes =schedules= containers =onto= nodes

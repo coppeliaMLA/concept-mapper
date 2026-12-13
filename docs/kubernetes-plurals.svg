@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="concept-map-1" class="concept-map" width="1250" height="222" viewBox="0 0 1250 222" role="img" aria-label="Concept map">
+<defs><marker id="concept-map-1-arrow" viewBox="0 0 10 10" refX="5.56" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L10,5L0,10z" fill="#555555"/></marker></defs>
+<rect width="1250" height="222" fill="#ffffff"/>
+<g class="relations" fill="none" stroke="#555555" stroke-width="1.4">
+<path data-from="c0" data-to="c1" data-relation="0" d="M138,42L148.25,42C158.5,42,179,42,198.89,46.2C218.78,50.41,238.06,58.81,247.69,63.01L257.33,67.22" marker-end="url(#concept-map-1-arrow)"/>
+<path data-from="c1" data-to="c2" data-relation="1" d="M349,88L358.08,88C367.17,88,385.33,88,402.83,88C420.33,88,437.17,88,445.58,88L454,88" marker-end="url(#concept-map-1-arrow)"/>
+<path data-from="c2" data-to="c3" data-relation="2" d="M583,88L601.67,88C620.33,88,657.67,88,696.08,88C734.5,88,774,88,793.75,88L813.5,88" marker-end="url(#concept-map-1-arrow)"/>
+<path data-from="c3" data-to="c4" data-relation="3" d="M921.5,88L935.08,88C948.67,88,975.83,88,1000.61,91.41C1025.39,94.82,1047.78,101.64,1058.98,105.05L1070.17,108.46" marker-end="url(#concept-map-1-arrow)"/>
+<path data-from="c5" data-to="c4" data-relation="4" d="M932,180L943.83,180C955.67,180,979.33,180,1002.36,176.59C1025.39,173.18,1047.78,166.36,1058.98,162.95L1070.17,159.54" marker-end="url(#concept-map-1-arrow)"/>
+<path data-from="c6" data-to="c1" data-relation="5" d="M120,134L133.25,134C146.5,134,173,134,195.89,129.8C218.78,125.59,238.06,117.19,247.69,112.99L257.33,108.78" marker-end="url(#concept-map-1-arrow)"/>
+</g>
+<g class="relation-labels">
+<g class="relation-label" data-relation="0"><rect x="167.13" y="35.15" width="63" height="22" fill="#ffffff" rx="2"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f1f1f"><tspan x="198.63" y="51.05">manages</tspan></text></g>
+<g class="relation-label" data-relation="1"><rect x="378.33" y="77" width="49" height="22" fill="#ffffff" rx="2"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f1f1f"><tspan x="402.83" y="92.9">groups</tspan></text></g>
+<g class="relation-label" data-relation="2"><rect x="613" y="77" width="164" height="22" fill="#ffffff" rx="2"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f1f1f"><tspan x="695" y="92.9">is a running instance of an</tspan></text></g>
+<g class="relation-label" data-relation="3"><rect x="961.47" y="80.67" width="82" height="22" fill="#ffffff" rx="2"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f1f1f"><tspan x="1002.47" y="96.57">are stored in</tspan></text></g>
+<g class="relation-label" data-relation="4"><rect x="987.86" y="165.59" width="29" height="22" fill="#ffffff" rx="2"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f1f1f"><tspan x="1002.36" y="181.49">is a</tspan></text></g>
+<g class="relation-label" data-relation="5"><rect x="184.56" y="118.29" width="28" height="22" fill="#ffffff" rx="2"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f1f1f"><tspan x="198.56" y="134.19">run</tspan></text></g>
+</g>
+<g class="concepts">
+<g class="concept object" data-id="c0"><title>Kubernetes</title><rect x="16" y="16" width="122" height="52" rx="0" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="77" y="47.6">Kubernetes</tspan></text></g>
+<g class="concept class" data-id="c1"><title>pod(s)</title><rect x="261" y="62" width="88" height="52" rx="10" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="305" y="93.6">pod(s)</tspan></text></g>
+<g class="concept class" data-id="c2"><title>container(s)</title><rect x="458" y="62" width="125" height="52" rx="10" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="520.5" y="93.6">container(s)</tspan></text></g>
+<g class="concept class" data-id="c3"><title>image(s)</title><rect x="817.5" y="62" width="104" height="52" rx="10" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="869.5" y="93.6">image(s)</tspan></text></g>
+<g class="concept class" data-id="c4"><title>registry/registries</title><rect x="1074" y="108" width="160" height="52" rx="10" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="1154" y="139.6">registry/registries</tspan></text></g>
+<g class="concept object" data-id="c5"><title>Docker Hub</title><rect x="807" y="154" width="125" height="52" rx="0" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="869.5" y="185.6">Docker Hub</tspan></text></g>
+<g class="concept class" data-id="c6"><title>nodes</title><rect x="34" y="108" width="86" height="52" rx="10" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="77" y="139.6">nodes</tspan></text></g>
+</g>
+</svg>

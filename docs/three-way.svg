@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="concept-map-1" class="concept-map" width="333" height="176" viewBox="0 0 333 176" role="img" aria-label="Concept map">
+<defs><marker id="concept-map-1-arrow" viewBox="0 0 10 10" refX="5.56" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L10,5L0,10z" fill="#555555"/></marker></defs>
+<rect width="333" height="176" fill="#ffffff"/>
+<g class="relations" fill="none" stroke="#555555" stroke-width="1.4">
+<path data-from="c0" data-to="f0" data-relation="0" d="M71,88L76,88C81,88,91,88,101.17,88C111.33,88,121.67,88,126.83,88L132,88"/>
+<path data-from="f0" data-to="c1" data-relation="0" d="M132,88L142.92,80.33C153.83,72.67,175.67,57.33,196.67,49.67C217.67,42,237.83,42,247.92,42L258,42" marker-end="url(#concept-map-1-arrow)"/>
+<path data-from="f0" data-to="c2" data-relation="0" d="M132,88L142.92,95.67C153.83,103.33,175.67,118.67,196.75,126.33C217.83,134,238.17,134,248.33,134L258.5,134" marker-end="url(#concept-map-1-arrow)"/>
+</g>
+<g class="relation-labels">
+<g class="relation-label" data-relation="0"><rect x="165.2" y="37.61" width="69" height="22" fill="#ffffff" rx="2"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f1f1f"><tspan x="199.7" y="53.51">processes</tspan></text></g>
+<g class="relation-label" data-relation="0"><rect x="187.7" y="116.36" width="24" height="22" fill="#ffffff" rx="2"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f1f1f"><tspan x="199.7" y="132.26">for</tspan></text></g>
+</g>
+<g class="concepts">
+<g class="concept object" data-id="c0"><title>X</title><rect x="16" y="62" width="55" height="52" rx="0" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="43.5" y="93.6">X</tspan></text></g>
+<g class="concept object" data-id="c1"><title>Y</title><rect x="262" y="16" width="55" height="52" rx="0" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="289.5" y="47.6">Y</tspan></text></g>
+<g class="concept object" data-id="c2"><title>Z</title><rect x="262.5" y="108" width="54" height="52" rx="0" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="289.5" y="139.6">Z</tspan></text></g>
+</g>
+</svg>

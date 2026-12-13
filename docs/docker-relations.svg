@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="concept-map-1" class="concept-map" width="474" height="452" viewBox="0 0 474 452" role="img" aria-label="Concept map">
+<defs><marker id="concept-map-1-arrow" viewBox="0 0 10 10" refX="5.56" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L10,5L0,10z" fill="#555555"/></marker></defs>
+<rect width="474" height="452" fill="#ffffff"/>
+<g class="relations" fill="none" stroke="#555555" stroke-width="1.4">
+<path data-from="c0" data-to="f0" data-relation="0" d="M123.5,134L130.92,134C138.33,134,153.17,134,165.75,134C178.33,134,188.67,134,193.83,134L199,134"/>
+<path data-from="f0" data-to="c1" data-relation="0" d="M199,134L209.83,118.67C220.67,103.33,242.33,72.67,266.83,57.33C291.33,42,318.67,42,332.33,42L346,42" marker-end="url(#concept-map-1-arrow)"/>
+<path data-from="f0" data-to="c2" data-relation="0" d="M199,134L209.83,134C220.67,134,242.33,134,264.67,134C287,134,310,134,321.5,134L333,134" marker-end="url(#concept-map-1-arrow)"/>
+<path data-from="f0" data-to="c3" data-relation="0" d="M199,134L209.83,149.33C220.67,164.67,242.33,195.33,263.17,210.67C284,226,304,226,314,226L324,226" marker-end="url(#concept-map-1-arrow)"/>
+<path data-from="c4" data-to="f1" data-relation="1" d="M138,364L143,364C148,364,158,364,168.17,364C178.33,364,188.67,364,193.83,364L199,364"/>
+<path data-from="f1" data-to="c5" data-relation="1" d="M199,364L209.83,356.33C220.67,348.67,242.33,333.33,264.42,325.67C286.5,318,309,318,320.25,318L331.5,318" marker-end="url(#concept-map-1-arrow)"/>
+<path data-from="f1" data-to="c6" data-relation="1" d="M199,364L209.83,371.67C220.67,379.33,242.33,394.67,266.83,402.33C291.33,410,318.67,410,332.33,410L346,410" marker-end="url(#concept-map-1-arrow)"/>
+</g>
+<g class="relation-labels">
+<g class="relation-label" data-relation="0"><rect x="240.07" y="43.85" width="62" height="22" fill="#ffffff" rx="2"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f1f1f"><tspan x="271.07" y="59.75">builds an</tspan></text></g>
+<g class="relation-label" data-relation="0"><rect x="241" y="123" width="46" height="22" fill="#ffffff" rx="2"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f1f1f"><tspan x="264" y="138.9">from a</tspan></text></g>
+<g class="relation-label" data-relation="0"><rect x="249.25" y="204.34" width="42" height="22" fill="#ffffff" rx="2"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f1f1f"><tspan x="270.25" y="220.24">and a</tspan></text></g>
+<g class="relation-label" data-relation="1"><rect x="232.3" y="314.03" width="68" height="22" fill="#ffffff" rx="2"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f1f1f"><tspan x="266.3" y="329.93">schedules</tspan></text></g>
+<g class="relation-label" data-relation="1"><rect x="249.46" y="391.22" width="34" height="22" fill="#ffffff" rx="2"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f1f1f"><tspan x="266.46" y="407.12">onto</tspan></text></g>
+</g>
+<g class="concepts">
+<g class="concept object" data-id="c0"><title>Docker</title><rect x="30.5" y="108" width="93" height="52" rx="0" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="77" y="139.6">Docker</tspan></text></g>
+<g class="concept class" data-id="c1"><title>image</title><rect x="350" y="16" width="86" height="52" rx="10" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="393" y="47.6">image</tspan></text></g>
+<g class="concept class" data-id="c2"><title>Dockerfile</title><rect x="337" y="108" width="112" height="52" rx="10" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="393" y="139.6">Dockerfile</tspan></text></g>
+<g class="concept class" data-id="c3"><title>build context</title><rect x="328" y="200" width="130" height="52" rx="10" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="393" y="231.6">build context</tspan></text></g>
+<g class="concept object" data-id="c4"><title>Kubernetes</title><rect x="16" y="338" width="122" height="52" rx="0" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="77" y="369.6">Kubernetes</tspan></text></g>
+<g class="concept class" data-id="c5"><title>containers</title><rect x="335.5" y="292" width="115" height="52" rx="10" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="393" y="323.6">containers</tspan></text></g>
+<g class="concept class" data-id="c6"><title>nodes</title><rect x="350" y="384" width="86" height="52" rx="10" fill="#eeeeee" stroke="#999999" stroke-width="1"/><text text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f1f1f"><tspan x="393" y="415.6">nodes</tspan></text></g>
+</g>
+</svg>

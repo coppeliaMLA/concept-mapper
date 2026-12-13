@@ -77,6 +77,43 @@ describe("layout", () => {
   });
 });
 
+describe("crossing reduction", () => {
+  // dagre alone crosses two of N1's outgoing edges on their way to N2 and N3 here.
+  const src = [
+    "N6 =r0= N5", "N11 =r1= N8", "N6 =r2= N10", "N7 =r3= N10", "N1 =r4= N2", "N8 =r5= N1",
+    "N1 =r6= N3", "N0 =r7= N4", "N0 =r8= N8", "N11 =r9= N2", "N2 =r10= N3", "N10 =r11= N7",
+    "N1 =r12= N8", "N5 =r14= N1", "N7 =r15= N10", "N7 =r16= N11", "N6 =r17= N1",
+  ].join("\n");
+
+  it("keeps edges fanning out from one concept from crossing each other", () => {
+    const laid = layoutMap(parse(src), resolveTheme(), approximateMeasurer);
+    const pos = new Map(laid.nodes.map((n) => [n.id, n]));
+    for (const e of laid.edges)
+      for (const f of laid.edges) {
+        if (e === f || e.from !== f.from || e.to === f.to) continue;
+        const [te, tf] = [pos.get(e.to)!, pos.get(f.to)!];
+        if (Math.abs(te.x - tf.x) > 1 || e.labelY >= f.labelY) continue;
+        expect(te.y, `${e.label} / ${f.label}`).toBeLessThan(tf.y);
+      }
+  });
+
+  it("still gives a fork's branches in sentence order", () => {
+    // Branch targets that the crossing reduction would otherwise like to swap.
+    const forked = `${src}\nN9 =a= N2 =b= N3 =c= N8`;
+    for (const dir of ["LR", "TD"] as const) {
+      const laid = layoutMap(parse(forked), resolveTheme(), approximateMeasurer, dir);
+      const pos = new Map(laid.nodes.map((n) => [n.label, n]));
+      const across = (id: string) => (dir === "TD" ? pos.get(id)!.x : pos.get(id)!.y);
+      const along = (id: string) => (dir === "TD" ? pos.get(id)!.y : pos.get(id)!.x);
+      const targets = ["N2", "N3", "N8"];
+      for (let i = 0; i < targets.length; i++)
+        for (let j = i + 1; j < targets.length; j++)
+          if (Math.abs(along(targets[i]) - along(targets[j])) < 1)
+            expect(across(targets[i])).toBeLessThan(across(targets[j]));
+    }
+  });
+});
+
 describe("render", () => {
   it("rounds the corners of classes and keeps objects sharp", () => {
     const svg = render("Fido =is a= dog");

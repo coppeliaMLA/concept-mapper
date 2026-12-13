@@ -159,7 +159,11 @@ export function layoutMap(
       // dagre's own crossing minimisation first, then make every fork's branches leave in
       // sentence order: left to right in TD, top to bottom in LR.
       (order as (g: dagre.graphlib.Graph) => void)(lg);
-      forkBranches.forEach((edgeIds, fork) => orderBranches(lg, fork, edgeIds));
+      const locked = new Map<string, Set<string>>();
+      const sentenceOrder = () =>
+        forkBranches.forEach((edgeIds, fork) => orderBranches(lg, fork, edgeIds, locked));
+      sentenceOrder();
+      improveOrder(lg, locked, sentenceOrder);
     },
   });
 
@@ -220,7 +224,12 @@ export function layoutMap(
  * the label) ending at its target. Within each rank the branches swap among the positions they
  * already hold, so nothing else on the rank moves. Lower `order` is left in TD, top in LR.
  */
-function orderBranches(lg: dagre.graphlib.Graph, fork: string, edgeIds: string[]): void {
+function orderBranches(
+  lg: dagre.graphlib.Graph,
+  fork: string,
+  edgeIds: string[],
+  locked: Map<string, Set<string>>,
+): void {
   if (!lg.hasNode(fork)) return;
   type Internal = { rank: number; order: number; dummy?: string };
   const node = (v: string) => lg.node(v) as unknown as Internal;
@@ -237,6 +246,8 @@ function orderBranches(lg: dagre.graphlib.Graph, fork: string, edgeIds: string[]
       const { rank, dummy } = node(e.w);
       if (!byRank.has(rank)) byRank.set(rank, []);
       byRank.get(rank)!.push({ branch, v: e.w });
+      if (!locked.has(e.w)) locked.set(e.w, new Set());
+      locked.get(e.w)!.add(fork);
       if (!dummy) break; // reached the target concept
       v = e.w;
     }
@@ -248,6 +259,146 @@ function orderBranches(lg: dagre.graphlib.Graph, fork: string, edgeIds: string[]
       .sort((a, b) => a.branch - b.branch)
       .forEach((x, i) => (node(x.v).order = slots[i]));
   }
+}
+
+/**
+ * The transpose step of Gansner et al.'s dot, which dagre leaves out: walk every rank and swap
+ * neighbours whenever that removes crossings with the ranks either side, until nothing improves.
+ * dagre's barycentre sweeps leave easy crossings behind, most visibly two edges leaving one
+ * concept and crossing on their way to their targets. Two nodes on branches of the same fork
+ * (dummies or targets) never swap, so the sentence order `orderBranches` set survives.
+ */
+function transpose(lg: dagre.graphlib.Graph, locked: Map<string, Set<string>>): void {
+  type Internal = { rank: number; order: number };
+  const node = (v: string) => lg.node(v) as unknown as Internal;
+  const ranks: string[][] = [];
+  for (const v of lg.nodes()) {
+    const { rank } = node(v);
+    if (typeof rank !== "number") continue;
+    (ranks[rank] ??= []).push(v);
+  }
+  for (const r of ranks) r?.sort((a, b) => node(a).order - node(b).order);
+
+  /** Neighbour orders of `v` on the rank above and below, one entry per edge, with weights. */
+  const neighbours = (v: string) => {
+    const up: [number, number][] = [];
+    const down: [number, number][] = [];
+    const rank = node(v).rank;
+    for (const e of [...(lg.inEdges(v) ?? []), ...(lg.outEdges(v) ?? [])]) {
+      const w = e.v === v ? e.w : e.v;
+      const n = node(w);
+      const weight = (lg.edge(e) as { weight?: number })?.weight ?? 1;
+      if (n.rank === rank - 1) up.push([n.order, weight]);
+      else if (n.rank === rank + 1) down.push([n.order, weight]);
+    }
+    return { up, down };
+  };
+  /** Crossings among the edges of u and v when u sits left of v. */
+  const crossings = (u: string, v: string) => {
+    const a = neighbours(u);
+    const b = neighbours(v);
+    let c = 0;
+    for (const side of ["up", "down"] as const)
+      for (const [x, wx] of a[side]) for (const [y, wy] of b[side]) if (x > y) c += wx * wy;
+    return c;
+  };
+
+  for (let pass = 0, improved = true; improved && pass < 20; pass++) {
+    improved = false;
+    for (const rank of ranks) {
+      if (!rank) continue;
+      for (let i = 0; i + 1 < rank.length; i++) {
+        const u = rank[i];
+        const v = rank[i + 1];
+        const fu = locked.get(u);
+        const fv = locked.get(v);
+        if (fu && fv && [...fu].some((f) => fv.has(f))) continue;
+        if (crossings(v, u) < crossings(u, v)) {
+          rank[i] = v;
+          rank[i + 1] = u;
+          node(u).order = i + 1;
+          node(v).order = i;
+          improved = true;
+        }
+      }
+    }
+  }
+}
+
+/** Total weighted crossings between all adjacent ranks. */
+function totalCrossings(lg: dagre.graphlib.Graph): number {
+  type Internal = { rank: number; order: number };
+  const node = (v: string) => lg.node(v) as unknown as Internal;
+  const byRank = new Map<number, [number, number, number][]>();
+  for (const e of lg.edges()) {
+    const a = node(e.v);
+    const b = node(e.w);
+    if (Math.abs(a.rank - b.rank) !== 1) continue;
+    const [top, bot] = a.rank < b.rank ? [a, b] : [b, a];
+    const w = (lg.edge(e) as { weight?: number })?.weight ?? 1;
+    if (!byRank.has(top.rank)) byRank.set(top.rank, []);
+    byRank.get(top.rank)!.push([top.order, bot.order, w]);
+  }
+  let c = 0;
+  for (const es of byRank.values())
+    for (let i = 0; i < es.length; i++)
+      for (let j = i + 1; j < es.length; j++) {
+        const [a1, b1, w1] = es[i];
+        const [a2, b2, w2] = es[j];
+        if ((a1 - a2) * (b1 - b2) < 0) c += w1 * w2;
+      }
+  return c;
+}
+
+/**
+ * dot's ordering loop on top of dagre's result: transpose, then alternate barycentre sweeps
+ * down and up, each followed by restoring the forks' sentence order and a transpose, keeping
+ * the ordering with fewest crossings. Every candidate has the forks' branches in sentence order.
+ */
+function improveOrder(
+  lg: dagre.graphlib.Graph,
+  locked: Map<string, Set<string>>,
+  sentenceOrder: () => void,
+): void {
+  type Internal = { rank: number; order: number };
+  const node = (v: string) => lg.node(v) as unknown as Internal;
+  const snapshot = () => new Map(lg.nodes().map((v) => [v, node(v).order]));
+  transpose(lg, locked);
+  let best = snapshot();
+  let bestCC = totalCrossings(lg);
+  const ranks: string[][] = [];
+  for (const v of lg.nodes()) {
+    const { rank } = node(v);
+    if (typeof rank === "number") (ranks[rank] ??= []).push(v);
+  }
+  for (let i = 0, since = 0; since < 6 && bestCC > 0 && i < 40; i++, since++) {
+    const down = i % 2 === 0;
+    const seq = down ? ranks.map((_, r) => r).slice(1) : ranks.map((_, r) => r).reverse().slice(1);
+    for (const r of seq) {
+      const rank = ranks[r];
+      if (!rank) continue;
+      const from = down ? r - 1 : r + 1;
+      const bary = new Map<string, number>();
+      for (const v of rank) {
+        const es = down ? lg.inEdges(v) ?? [] : lg.outEdges(v) ?? [];
+        const ns = es.map((e) => node(down ? e.v : e.w)).filter((n) => n.rank === from);
+        bary.set(v, ns.length ? ns.reduce((s, n) => s + n.order, 0) / ns.length : node(v).order);
+      }
+      const sorted = [...rank].sort((a, b) => bary.get(a)! - bary.get(b)! || node(a).order - node(b).order);
+      sorted.forEach((v, k) => (node(v).order = k));
+      ranks[r] = sorted;
+    }
+    sentenceOrder();
+    for (const rank of ranks) rank?.sort((a, b) => node(a).order - node(b).order);
+    transpose(lg, locked);
+    const cc = totalCrossings(lg);
+    if (cc < bestCC) {
+      bestCC = cc;
+      best = snapshot();
+      since = 0;
+    }
+  }
+  for (const [v, o] of best) node(v).order = o;
 }
 
 function centre(g: dagre.graphlib.Graph, id: string): Point {

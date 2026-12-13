@@ -371,5 +371,5 @@ done
 
 ## Used by
 
-- [obsidian-concept-mapper](../obsidian-concept-mapper): renders ```` ```conceptmap ```` blocks
+- [obsidian-concept-mapper](https://github.com/coppeliaMLA/obsidian-concept-mapper): renders ```` ```conceptmap ```` blocks
   in Obsidian.

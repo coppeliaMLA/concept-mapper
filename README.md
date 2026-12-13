@@ -22,6 +22,35 @@ flowcharts, so diagrams look familiar. On top of dagre's ordering it runs the tr
 Graphviz's dot (swapping neighbours while that removes crossings), so edges fanning out from one
 concept don't cross on the way to their targets.
 
+## Installation
+
+concept-mapper isn't on npm yet; install it from GitHub. It needs Node 18 or later.
+
+**As a library**, in your project:
+
+```sh
+npm install github:coppeliaMLA/concept-mapper
+```
+
+npm builds it on install. Then `import { render } from "concept-mapper"` (see [Library](#library)).
+
+**The CLI**, from a clone:
+
+```sh
+git clone https://github.com/coppeliaMLA/concept-mapper.git
+cd concept-mapper
+npm install          # also builds dist/
+npm install -g .     # puts `concept-mapper` on your PATH
+concept-mapper --help
+```
+
+(`npm install -g github:coppeliaMLA/concept-mapper` doesn't work: npm runs the build step of a
+global git install without the build tools.)
+
+**The browser bundle** is `dist/concept-mapper.min.js` in a clone, after `npm install`, or in
+`node_modules/concept-mapper/dist/` after the library install. Copy it next to your page (see
+[Browser](#browser)).
+
 ## Syntax
 
 | Line                               | Meaning                                                     |
@@ -219,9 +248,9 @@ The page is `site/index.html`. `npm run site` builds it with the browser bundle 
 
 ## CLI
 
-```sh
-npm install -g concept-mapper            # or: npx concept-mapper …
+Install it as in [Installation](#installation), then:
 
+```sh
 concept-mapper map.concept -o map.svg
 concept-mapper map.concept -t dark -d TD > map.svg
 cat map.concept | concept-mapper -b transparent > map.svg
@@ -319,6 +348,9 @@ page. The Obsidian plugin uses this to follow the vault's theme.
 more room: the gaps grow by 3% for each extra concept, up to 1.8× at 37 concepts or more.
 
 ## Development
+
+Running the tests needs Node 22.12 or later (vitest's requirement); the package itself runs on
+Node 18.
 
 ```sh
 npm install

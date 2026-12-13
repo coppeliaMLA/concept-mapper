@@ -4,6 +4,15 @@
   "description": "Concept maps from plain sentences: `Tensorflow =implements= deep neural nets`. A small mermaid-style library, CLI and browser bundle that renders SVG.",
   "type": "module",
   "license": "MIT",
+  "author": "Simon Raper",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/coppeliaMLA/concept-mapper.git"
+  },
+  "homepage": "https://github.com/coppeliaMLA/concept-mapper#readme",
+  "bugs": {
+    "url": "https://github.com/coppeliaMLA/concept-mapper/issues"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -14,7 +23,7 @@
     "./browser": "./dist/concept-mapper.min.js"
   },
   "bin": {
-    "concept-mapper": "./dist/cli.js"
+    "concept-mapper": "dist/cli.js"
   },
   "files": [
     "dist",

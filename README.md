@@ -15,7 +15,7 @@ Tensorflow =was developed by= Google
 
 renders as
 
-![Tensorflow implements deep neural nets; Tensorflow was developed by Google](docs/tensorflow.svg)
+![Tensorflow implements deep neural nets; Tensorflow was developed by Google](https://raw.githubusercontent.com/coppeliaMLA/concept-mapper/main/docs/tensorflow.svg)
 
 Layout uses [dagre](https://github.com/dagrejs/dagre), the layered layout behind mermaid's
 flowcharts, so diagrams look familiar. On top of dagre's ordering it runs the transpose step of
@@ -24,32 +24,35 @@ concept don't cross on the way to their targets.
 
 ## Installation
 
-concept-mapper isn't on npm yet; install it from GitHub. It needs Node 18 or later.
+Node 18 or later.
 
 **As a library**, in your project:
 
 ```sh
-npm install github:coppeliaMLA/concept-mapper
+npm install concept-mapper
 ```
 
-npm builds it on install. Then `import { render } from "concept-mapper"` (see [Library](#library)).
+Then `import { render } from "concept-mapper"` (see [Library](#library)).
 
-**The CLI**, from a clone:
+**The CLI**:
 
 ```sh
-git clone https://github.com/coppeliaMLA/concept-mapper.git
-cd concept-mapper
-npm install          # also builds dist/
-npm install -g .     # puts `concept-mapper` on your PATH
+npm install -g concept-mapper
 concept-mapper --help
 ```
 
-(`npm install -g github:coppeliaMLA/concept-mapper` doesn't work: npm runs the build step of a
-global git install without the build tools.)
+or run it without installing: `npx concept-mapper map.concept -o map.svg`.
 
-**The browser bundle** is `dist/concept-mapper.min.js` in a clone, after `npm install`, or in
-`node_modules/concept-mapper/dist/` after the library install. Copy it next to your page (see
+**In the browser**, load the bundle from a CDN:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/concept-mapper/dist/concept-mapper.min.js"></script>
+```
+
+or copy `node_modules/concept-mapper/dist/concept-mapper.min.js` next to your page (see
 [Browser](#browser)).
+
+To work on concept-mapper itself, see [Development](#development).
 
 ## Syntax
 
@@ -101,7 +104,7 @@ The three-way relation is drawn as a forking line: one stem from X splits into l
 in the order the sentence gives them (top to bottom in LR, left to right in TD).
 To draw the article's small circle at the junction instead, set `forkStyle: "circle"` in the theme.
 
-![X processes Y for Z](docs/three-way.svg)
+![X processes Y for Z](https://raw.githubusercontent.com/coppeliaMLA/concept-mapper/main/docs/three-way.svg)
 
 ## Examples
 
@@ -121,7 +124,7 @@ Kubernetes =schedules= containers
 Kubernetes =was developed by= Google
 ```
 
-![Docker concept map](docs/docker.svg)
+![Docker concept map](https://raw.githubusercontent.com/coppeliaMLA/concept-mapper/main/docs/docker.svg)
 
 Relations with more than two concepts fork, with the branches in the order of the sentence, so it
 can be read off the map:
@@ -131,7 +134,7 @@ Docker =builds an= image =from a= Dockerfile =and a= build context
 Kubernetes =schedules= containers =onto= nodes
 ```
 
-![Forking relations](docs/docker-relations.svg)
+![Forking relations](https://raw.githubusercontent.com/coppeliaMLA/concept-mapper/main/docs/docker-relations.svg)
 
 Leading articles are dropped, so a concept can be the subject of one sentence and the object of
 another:
@@ -145,7 +148,7 @@ the host =runs the= Docker daemon
 Docker Hub =is a= registry
 ```
 
-![Articles dropped from concept names](docs/docker-articles.svg)
+![Articles dropped from concept names](https://raw.githubusercontent.com/coppeliaMLA/concept-mapper/main/docs/docker-articles.svg)
 
 A name used in the singular in one sentence and the plural in another is one concept:
 
@@ -158,7 +161,7 @@ Docker Hub =is a= registry
 nodes =run= pods
 ```
 
-![Singular and plural merged](docs/kubernetes-plurals.svg)
+![Singular and plural merged](https://raw.githubusercontent.com/coppeliaMLA/concept-mapper/main/docs/kubernetes-plurals.svg)
 
 Classes (rounded) and objects (sharp): an "is a" between two classes means something different
 from an "is a" between an object and a class.
@@ -173,21 +176,21 @@ ubuntu:24.04 =is an= image
 Docker Hub =hosts= ubuntu:24.04
 ```
 
-![Classes and objects](docs/registries-classes.svg)
+![Classes and objects](https://raw.githubusercontent.com/coppeliaMLA/concept-mapper/main/docs/registries-classes.svg)
 
 Because the arrow follows the sentence, the active and passive voices give different maps.
 `Google =developed= Kubernetes`:
 
-![Active voice](docs/active.svg)
+![Active voice](https://raw.githubusercontent.com/coppeliaMLA/concept-mapper/main/docs/active.svg)
 
 and `Kubernetes =was developed by= Google`:
 
-![Passive voice](docs/passive.svg)
+![Passive voice](https://raw.githubusercontent.com/coppeliaMLA/concept-mapper/main/docs/passive.svg)
 
 Maps can get satisfyingly complicated: here is probability and statistical inference
 (`examples/probability.concept`, 40 sentences).
 
-![Probability and statistical inference](docs/probability.svg)
+![Probability and statistical inference](https://raw.githubusercontent.com/coppeliaMLA/concept-mapper/main/docs/probability.svg)
 
 <details>
 <summary>Source</summary>
@@ -349,11 +352,16 @@ more room: the gaps grow by 3% for each extra concept, up to 1.8× at 37 concept
 
 ## Development
 
+```sh
+git clone https://github.com/coppeliaMLA/concept-mapper.git
+cd concept-mapper
+npm install          # also builds dist/
+```
+
 Running the tests needs Node 22.12 or later (vitest's requirement); the package itself runs on
 Node 18.
 
 ```sh
-npm install
 npm test             # vitest
 npm run build        # dist/ (ESM + types, CLI, browser bundle)
 npm run examples     # renders examples/*.concept in every theme to examples/out/
